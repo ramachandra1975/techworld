@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TechWorld</title>
+<style>
+:root{--bg:#0f1720;--panel:#17212c;--panel2:#1d2a37;--line:#2b3b4b;--txt:#e6edf3;--mut:#93a4b5;--acc:#4aa3ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
+body.light{--bg:#f3f3f3;--panel:#fbfbfb;--panel2:#efefef;--line:#d6d6d6;--txt:#1b1b1b;--mut:#605e5c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.bad{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+input[type=range]{padding:0;accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc)}
+small,.mut{color:var(--mut)}
+h1,h2,h3{margin:0 0 8px}
+h3{font-size:15px}
+svg.i{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--mut)}
+.bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:6px 0 4px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+.ok{color:var(--ok)}.wn{color:var(--warn)}.bd{color:var(--bad)}
+.wall{background:radial-gradient(ellipse at 18% 12%,#7cc4ff 0,transparent 42%),radial-gradient(ellipse at 88% 85%,#2a5bd7 0,transparent 52%),linear-gradient(135deg,#0a3d91,#0b1e4a 72%)}
+body.wp-night .wall{background:radial-gradient(ellipse at 25% 18%,#4a4fa8 0,transparent 48%),linear-gradient(135deg,#14173a,#05060f)}
+body.wp-forest .wall{background:radial-gradient(ellipse at 20% 15%,#7ddc9a 0,transparent 45%),linear-gradient(135deg,#0b6b4a,#06261c 75%)}
+.wmark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(46vmin,430px);height:min(46vmin,430px);opacity:.2;filter:drop-shadow(0 0 40px #5cc8ff99);pointer-events:none}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;overflow:auto;padding:20px}
+.lcard{position:relative;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:14px;padding:26px;width:min(580px,100%);color:var(--txt);box-shadow:0 20px 60px #0007}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;width:110px;padding:14px 8px}
+.lf{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg{min-height:20px;color:var(--warn)}
+#desk{position:fixed;inset:0;overflow:hidden}
+
+#icons{position:absolute;left:12px;top:12px;bottom:60px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,94px);grid-auto-columns:92px;gap:4px;align-content:start}
+.dico{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:6px;cursor:default;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px #000b;background:none;border:1px solid transparent}
+.dico:hover,.dico:focus{background:#ffffff18;border-color:#ffffff30;outline:none}
+#wins{position:absolute;inset:0 0 48px 0;pointer-events:none}
+.win{position:absolute;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px #0006;resize:both;min-width:320px;min-height:200px}
+.win.max{inset:0!important;width:auto!important;height:auto!important;border-radius:0;resize:none}
+.wh{display:flex;justify-content:space-between;align-items:center;padding:0 0 0 12px;height:34px;background:var(--panel2);cursor:default;user-select:none}
+.wt{display:flex;gap:8px;align-items:center;font-size:12px}
+.wb{display:flex}.wb button{width:46px;height:34px;padding:0;margin:0;border:none;border-radius:0;background:none;font-size:14px}
+.wb button:hover{background:#00000020}.wb button[data-a=x]:hover{background:#e81123;color:#fff}
+.wbody{flex:1;overflow:auto;padding:14px}
+#task{position:fixed;left:0;right:0;bottom:0;height:48px;background:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(26px);border-top:1px solid var(--line);display:flex;align-items:center;z-index:30;padding:0 8px}
+#tcenter{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center}
+#tapps{display:flex;gap:2px}
+.tb{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:40px;padding:0;border:none;background:none;border-radius:6px}
+.tb:hover{background:var(--panel2)}.tb i{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:6px;height:3px;border-radius:2px;background:var(--mut)}.tb.on i{width:16px;background:var(--acc)}
+.tb.on{background:var(--panel2)}
+.tray{display:flex;gap:2px;align-items:center;margin-left:auto}
+.tray button{display:flex;gap:4px;align-items:center;padding:4px 8px;border:none;background:none}
+.tray button:hover{background:var(--panel2)}
+.tray b{font-weight:600;font-size:11px}
+
+.recdot{width:10px;height:10px;border-radius:50%;background:var(--bad);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+#start{position:fixed;left:50%;transform:translateX(-50%);bottom:56px;width:min(580px,96vw);max-height:78vh;overflow:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(30px);border:1px solid var(--line);border-radius:12px;padding:18px;z-index:40;box-shadow:0 16px 50px #0007}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ptile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:none;background:none;font-size:12px;border-radius:8px}
+.ptile:hover{background:var(--panel2)}
+.sfoot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(circle at 50% 40%,#0e2a66,#050b1c 70%);color:#fff;transition:opacity .7s}
+#boot.out{opacity:0;pointer-events:none}
+#boot .bl{width:min(34vmin,220px);height:min(34vmin,220px);animation:pop 1.3s ease-out both;filter:drop-shadow(0 0 30px #5cc8ffaa)}
+@keyframes pop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+#boot h1{letter-spacing:.3em;font-weight:300;font-size:26px;margin:0;animation:fi 1.4s .5s both}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.pbar{width:210px;height:3px;background:#ffffff25;border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:#5cc8ff;animation:ld 2.8s .2s ease-in-out forwards}
+@keyframes ld{to{width:100%}}
+#boot small{color:#9db6e0;min-height:18px}
+
+
+#pop{position:fixed;right:8px;bottom:56px;width:300px;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;z-index:40;box-shadow:0 12px 40px #0009}
+#toasts{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:100;width:300px}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px #0008;color:var(--txt)}
+.toast.warn{border-left-color:var(--warn)}.toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}
+.toast div{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.fld{display:flex;flex-direction:column;gap:3px}
+.fld label{font-size:12px;color:var(--mut)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px}
+.drives{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.dcard{display:flex;gap:12px;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.dcard:hover{border-color:var(--acc)}.dcard>div{flex:1}
+.frow{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:default}
+.frow:hover{background:var(--panel2)}.frow.sel{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+.frow .n{flex:1}.frow .s{width:90px;text-align:right;color:var(--mut)}
+pre,textarea.code{font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre-wrap;width:100%}
+.layout{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.layout div{display:flex;align-items:center;justify-content:center;font-size:12px;color:#04121f;font-weight:600}
+.note{border-left:3px solid var(--warn);padding:6px 10px;background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:0 8px 8px 0;margin:8px 0;font-size:13px}
+.spec h3{margin-top:16px}
+video{max-width:100%;border-radius:10px;background:#000}
+@media(max-width:700px){.win{min-width:0}.pgrid{grid-template-columns:repeat(3,1fr)}}
+@media print{body{overflow:visible}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tw-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cc8ff"/><stop offset="1" stop-color="#1d5bff"/></linearGradient></defs></svg>
+<div id="boot"><div class="bl" id="bootlogo"></div><h1>TECHWORLD</h1><div class="pbar"><i></i></div><small id="bootmsg">Starting TechWorld…</small></div>
+<div id="login" class="wall" hidden></div>
+<div id="desk" class="wall" hidden>
+  <div class="wmark" id="dmark"></div>
+  <div id="icons"></div>
+  <div id="wins"></div>
+  <div id="task">
+    <div id="tcenter"><button id="startbtn" class="tb" title="Start"></button><div id="tapps"></div></div>
+    <div class="tray">
+      <span id="recind" hidden title="Recording is active"><span class="recdot"></span></span>
+      <button id="t-usb" title="USB devices"></button>
+      <button id="t-wifi" title="Network"></button>
+      <button id="t-vol" title="Volume"></button>
+      <button id="t-bat" title="Battery"></button>
+      <button id="t-bell" title="Alerts"></button>
+      <span id="clock" class="mut" style="padding:0 8px;text-align:right;font-size:12px"></span>
+    </div>
+  </div>
+  <div id="start" hidden></div>
+  <div id="pop" hidden></div>
+</div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GB=1e9, MB=1e6;
+function fmt(n){const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return (i?n.toFixed(1):Math.round(n))+' '+u[i]}
+const IC={
+folder:'<path d="M3 6h6l2 2h10v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
+file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+record:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
+usb:'<path d="M12 3v15"/><circle cx="12" cy="20" r="1.5"/><path d="M12 10l-4-2M8 8V6h2M12 13l4-2M16 11V9h-2"/>',
+wrench:'<path d="M15 4a4.5 4.5 0 0 0-4 6L4 17l3 3 7-7a4.5 4.5 0 0 0 6-4l-3 3-3-1-1-3z"/>',
+chip:'<rect x="6" y="6" width="12" height="12" rx="1"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+power:'<path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>',
+volume:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+wifi:'<path d="M3 9a14 14 0 0 1 18 0M6 12.5a9 9 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/>',
+battery:'<rect x="3" y="8" width="16" height="9" rx="1"/><path d="M21 11v3"/>',
+bell:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>',
+drive:'<rect x="3" y="8" width="18" height="8" rx="1.5"/><circle cx="17" cy="12" r="1"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>',
+finger:'<path d="M6 9a6 6 0 0 1 12 0M4 13c0-1 0-2 .5-3M8 21c1-2 1-4 1-6a3 3 0 0 1 6 0c0 3 0 6-2 8M12 13v4M18 11c.5 2 .5 5-.5 8"/>',
+video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+lock:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+};
+const logo=()=>'<svg viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="TechWorld logo"><circle cx="60" cy="60" r="52" fill="url(#tw-g)"/><ellipse cx="60" cy="60" rx="52" ry="19" transform="rotate(-24 60 60)" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/><path d="M33 42h54M60 42v42" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="33" cy="42" r="7" fill="#1d5bff" stroke="#fff" stroke-width="3"/><circle cx="87" cy="42" r="7" fill="#1d5bff" stroke="#fff" stroke-width="3"/><circle cx="60" cy="86" r="7" fill="#1d5bff" stroke="#fff" stroke-width="3"/></svg>';
+const ico=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
+function toast(title,msg,kind){const t=document.createElement('div');t.className='toast '+(kind||'');t.innerHTML='<b>'+esc(title)+'</b><div>'+esc(msg||'')+'</div>';$('#toasts').appendChild(t);setTimeout(()=>t.remove(),5500)}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ================= database (browser storage in this prototype) ================= */
+const KEY='techworld.v1';
+const EICAR='X5O!P%@AP[4\\PZX54(P^)7CC)7}$'+'EICAR-STANDARD-'+'ANTIVIRUS-TEST-FILE!$H+H*';
+const SIGS=[{id:'EICAR-Test-File',sig:EICAR},{id:'Demo.Signature.0001',sig:'DEMO-MALWARE-SIGNATURE-0001'}];
+const CORE_CFG='shell.version=0.1\nboot=verified\nfirewall=default-deny\n';
+function sampleVfs(){
+  const f=(x,z)=>({t:'f',x:x||'',z:z}), d=c=>({t:'d',c:c||{}});
+  return {
+    C:d({System:d({'core.cfg':f(CORE_CFG),'kernel (placeholder)':f('',18*GB)}),Apps:d({'Shell apps (placeholder)':f('',4*GB)}),Quarantine:d({}),Users:d({})}),
+    D:d({Documents:d({'Welcome.txt':f('Welcome to the TechWorld prototype.\nDrive D: is for documents.\n')}),Projects:d({})}),
+    E:d({Pictures:d({}),Videos:d({}),Music:d({})}),
+    F:d({Backup:d({}),Guest:d({'Guest notes.txt':f('Files saved here are erased when the guest signs out.\n')})})
+  };
+}
+function freshDB(){return {v:1,users:{},alertSeen:0,
+  settings:{volume:55,cap:70,theme:'light',accent:'#0067c0',wallpaper:'bloom',engine:'google',firewall:true,avRealtime:true},
+  fw:[{name:'Web browsing',dir:'out',proto:'tcp',port:'80,443',act:'allow'},{name:'DNS',dir:'out',proto:'udp',port:'53',act:'allow'},{name:'Remote login (SSH)',dir:'in',proto:'tcp',port:'22',act:'block'},{name:'File sharing (SMB)',dir:'in',proto:'tcp',port:'445',act:'block'}],
+  fwlog:[],drives:{C:{label:'System',cap:120},D:{label:'Documents',cap:300},E:{label:'Media',cap:300},F:{label:'Backup & Guest',cap:100}},
+  vfs:sampleVfs(),snaps:[],alerts:[],searches:[],design:null,scans:null};}
+let db=null;
+try{db=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('ols.proto.v1'))}catch(e){db=null}
+if(!db||db.v!==1)db=freshDB();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('Storage full','Could not save the prototype state in this browser.','bad');return false}}
+
+/* ================= session / globals ================= */
+let S=null, nextId=1, z=10, monitorTimer=null, clockTimer=null;
+const wins={}, fails={}, usbDrives={}, usb={ports:Array(6).fill(null)};
+let recCount=0;
+function emit(t){for(const id in wins){const w=wins[id];if(w.on){try{w.on(t)}catch(e){console.error(e)}}}trayUpdate()}
+function alertAdd(title,msg,kind){db.alerts.unshift({ts:Date.now(),title,msg,kind:kind||'info'});db.alerts=db.alerts.slice(0,50);save();toast(title,msg,kind);trayUpdate()}
+
+/* ================= sound (software volume cap) ================= */
+let ac=null;
+function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+const gainFor=v=>0.22*Math.pow(v/100,2);
+function tone(freqs,dur){try{const a=audio(),g=a.createGain(),t=a.currentTime;g.gain.setValueAtTime(0.0001,t);g.connect(a.destination);
+  g.gain.linearRampToValueAtTime(gainFor(db.settings.volume),t+0.04);g.gain.linearRampToValueAtTime(0.0001,t+dur+freqs.length*0.18);
+  freqs.forEach((f,i)=>{const o=a.createOscillator();o.type='sine';o.frequency.value=f;o.connect(g);o.start(t+i*0.18);o.stop(t+dur+i*0.18)})}catch(e){}}
+function setVolume(v){v=Math.max(0,Math.min(+v,db.settings.cap));db.settings.volume=v;save();return v}
+
+/* ================= virtual file system ================= */
+function drives(){const o={};for(const l of Object.keys(db.drives))o[l]={label:db.drives[l].label,cap:db.drives[l].cap,root:db.vfs[l],removable:false};for(const l in usbDrives)o[l]=usbDrives[l];return o}
+function sz(n){if(n.t==='f')return n.z!=null?n.z:n.x.length;let s=0;for(const k in n.c)s+=sz(n.c[k]);return s}
+function getNode(root,path){let n=root;for(const p of path){if(!n||n.t!=='d'||!n.c[p])return null;n=n.c[p]}return n}
+function perm(user,drive,path){
+  if(user.role==='guest'){if(drive!=='F')return null;if(path[0]==='Guest')return 'rw';return path.length===0?'r':null}
+  if(user.role==='standard'&&drive==='C')return path[0]==='Users'?'rw':'r';
+  return 'rw'}
+function validName(n,dir){n=(n||'').trim();if(!n||n.length>60||/[\\/:*?"<>|]/.test(n))return null;if(dir&&dir.c[n])return null;return n}
+function avHit(text){for(const s of SIGS)if(text.includes(s.sig))return s.id;return null}
+function walkFiles(node,path,fn){if(node.t==='f')return fn(node,path);for(const k of Object.keys(node.c))walkFiles(node.c[k],path.concat(k),fn)}
+
+/* ================= auth ================= */
+async function hashPw(pw,salt){const s=salt+':'+pw;
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+  let a=5381;for(const ch of s)a=((a<<5)+a+ch.charCodeAt(0))|0;return 'w'+(a>>>0).toString(16)}
+function rnd(){const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function showSetup(){
+  const L=$('#login');
+  L.innerHTML=`<div class="wmark">${logo()}</div><div class="lcard"><div class="row" style="gap:12px;margin-bottom:8px"><div style="width:48px;height:48px">${logo()}</div><div><h1 style="margin:0">Welcome to TechWorld</h1><small>Create the administrator account. There is no default password.</small></div></div>
+  <div class="lf"><div class="fld"><label>Administrator name</label><input id="su-n" value="admin" maxlength="24"></div>
+  <div class="fld"><label>Password (at least 8 characters)</label><input id="su-p" type="password" autocomplete="new-password"></div>
+  <div class="fld"><label>Repeat password</label><input id="su-p2" type="password" autocomplete="new-password"></div>
+  <div class="msg" id="su-m"></div><button class="pri" id="su-b">Create account and start</button></div></div>`;
+  $('#su-b').onclick=async()=>{const n=$('#su-n').value.trim(),p=$('#su-p').value,m=$('#su-m');
+    if(!/^[A-Za-z0-9_.-]{2,24}$/.test(n))return m.textContent='Name: 2–24 letters, digits, . _ -';
+    if(p.length<8)return m.textContent='Password must have at least 8 characters.';
+    if(p!==$('#su-p2').value)return m.textContent='Passwords do not match.';
+    const salt=rnd();db.users[n]={role:'admin',salt,hash:await hashPw(p,salt),fp:false,thumb:false};save();start(n,'admin')}}
+function showLogin(){
+  S=null;$('#desk').hidden=true;$('#start').hidden=true;const L=$('#login');L.hidden=false;
+  if(!Object.keys(db.users).length)return showSetup();
+  const names=Object.keys(db.users);
+  L.innerHTML=`<div class="wmark">${logo()}</div><div class="lcard"><div class="row" style="gap:12px;margin-bottom:6px"><div style="width:46px;height:46px">${logo()}</div><div><h1 style="margin:0">TechWorld</h1><small>Choose how to sign in</small></div></div>
+  <div class="tiles">${names.map(n=>`<button class="tile" data-u="${esc(n)}">${ico('user',28)}<b>${esc(n)}</b><small>${db.users[n].role==='admin'?'Administrator':'Standard user'}</small></button>`).join('')}
+  <button class="tile" data-o="1">${ico('lock',28)}<b>Other user</b><small>username + password</small></button>
+  <button class="tile" data-g="1">${ico('user',28)}<b>Guest</b><small>no password</small></button></div><div id="lform"></div></div>`;
+  $$('.tile',L).forEach(t=>t.onclick=()=>{if(t.dataset.g)return start('Guest','guest');if(t.dataset.o)return otherForm();loginForm(t.dataset.u)})}
+function loginForm(n,mode){
+  mode=mode||'password';const u=db.users[n],F=$('#lform');
+  const opts=[['password','Password',true],['fp','Fingerprint',!!u.fp],['thumb','Thumb',!!u.thumb]];
+  F.innerHTML=`<div class="lf"><b>${esc(n)}</b><div class="tabs" style="margin:0">${opts.map(o=>`<button data-m="${o[0]}" class="${mode===o[0]?'on':''}">${o[1]}${o[2]?'':' (not set up)'}</button>`).join('')}</div><div id="lbody"></div><div class="msg" id="lm"></div></div>`;
+  $$('#lform .tabs button').forEach(x=>x.onclick=()=>loginForm(n,x.dataset.m));
+  const m=$('#lm'),B=$('#lbody'),f=fails[n]||(fails[n]={n:0,until:0});
+  if(mode==='password'){
+    B.innerHTML='<input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><p><button class="pri" id="lb">Sign in</button></p>';
+    const go=async()=>{if(Date.now()<f.until)return m.textContent='Too many attempts. Wait '+Math.ceil((f.until-Date.now())/1000)+' s.';
+      if(await hashPw($('#lp').value,u.salt)===u.hash){f.n=0;start(n,u.role)}else failed(n,f,m,'Wrong password.')};
+    $('#lb').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};$('#lp').focus();return}
+  const label=mode==='fp'?'finger':'thumb',Label=mode==='fp'?'Fingerprint':'Thumb';
+  if(!u[mode]){B.innerHTML=`<div class="note">${Label} sign-in is not set up for this account. Sign in with the password, then enrol it in Settings → Accounts.</div>`;return}
+  B.innerHTML=`<div style="text-align:center;padding:6px">${ico('finger',56)}<p>Place your ${label} on the sensor</p></div><div class="note">Prototype: a web page cannot read a sensor. On the real system image, fprintd and a supported sensor do this step. Use the buttons to simulate.</div><div class="row"><button id="fok" class="pri">Simulate recognised ${label}</button><button id="fno">Simulate unknown ${label}</button></div>`;
+  $('#fok').onclick=()=>{if(Date.now()<f.until)return m.textContent='Locked. Please wait.';f.n=0;start(n,u.role)};
+  $('#fno').onclick=()=>failed(n,f,m,Label+' not recognised.')}
+function otherForm(){
+  const F=$('#lform');
+  F.innerHTML=`<div class="lf"><b>Other user</b><input id="ou" placeholder="Username" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><div><button class="pri" id="lb">Sign in</button></div><div class="msg" id="lm"></div></div>`;
+  const m=$('#lm'),go=async()=>{const typed=$('#ou').value.trim(),key='other:'+typed.toLowerCase(),f=fails[key]||(fails[key]={n:0,until:0});
+    if(Date.now()<f.until)return m.textContent='Too many attempts. Wait '+Math.ceil((f.until-Date.now())/1000)+' s.';
+    const name=Object.keys(db.users).find(k=>k.toLowerCase()===typed.toLowerCase()),u=name&&db.users[name],h=await hashPw($('#lp').value,u?u.salt:'none');
+    if(u&&h===u.hash){f.n=0;start(name,u.role)}else failed(typed||'(blank)',f,m,'Wrong username or password.')};
+  $('#lb').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};$('#ou').focus()}
+function failed(n,f,m,text){f.n++;db.alerts.unshift({ts:Date.now(),title:'Failed sign-in',msg:'Account: '+n,kind:'warn'});save();
+  if(f.n>=5){f.n=0;f.until=Date.now()+30000;m.textContent='Too many attempts. Locked for 30 s.'}else m.textContent=text+' ('+f.n+'/5)'}
+function start(name,role){
+  S={name,role};$('#login').hidden=true;$('#desk').hidden=false;
+  db.settings.volume=Math.min(db.settings.volume,db.settings.cap);applyTheme();renderDesk();
+  tone([523,659,784],0.8);
+  if(role==='admin')autoSnap();
+  startMonitor();trayUpdate();
+  if(role==='guest')toast('Guest session','Files in F:\\Guest are erased when you sign out.','warn')}
+function signOut(){
+  for(const id of Object.keys(wins))closeWin(id);
+  if(S&&S.role==='guest'){db.vfs.F.c.Guest={t:'d',c:{'Guest notes.txt':{t:'f',x:'Files saved here are erased when the guest signs out.\n'}}};save()}
+  clearInterval(monitorTimer);$('#start').hidden=true;$('#pop').hidden=true;showLogin()}
+function applyTheme(){document.body.classList.toggle('light',db.settings.theme==='light');document.documentElement.style.setProperty('--acc',db.settings.accent||'#0067c0');['night','forest'].forEach(k=>document.body.classList.toggle('wp-'+k,db.settings.wallpaper===k))}
+
+/* ================= windows ================= */
+const APPS={};
+function openApp(id){
+  const A=APPS[id];if(!A)return;
+  if(!A.multi&&wins[id]){const w=wins[id];w.el.hidden=false;w.min=false;focusWin(id);renderTask();return}
+  const wid=A.multi?id+'#'+(nextId++):id,el=document.createElement('div');
+  el.className='win';el.style.width=Math.min(A.w||720,innerWidth-16)+'px';el.style.height=Math.min(A.h||500,innerHeight-70)+'px';
+  const n=Object.keys(wins).length;el.style.left=Math.max(4,Math.min(120+n*28,innerWidth-Math.min(A.w||720,innerWidth-16)-4))+'px';el.style.top=(30+(n%8)*26)+'px';
+  el.innerHTML=`<div class="wh"><span class="wt">${ico(A.icon,16)}<span>${esc(A.title)}</span></span><span class="wb"><button data-a="min" title="Minimise">–</button><button data-a="max" title="Maximise">▢</button><button data-a="x" title="Close">✕</button></span></div><div class="wbody"></div>`;
+  $('#wins').appendChild(el);
+  const w=wins[wid]={id:wid,app:id,el,min:false,on:null,cleanup:null};
+  el.addEventListener('pointerdown',()=>focusWin(wid));
+  $$('.wb button',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.a;if(a==='x')closeWin(wid);else if(a==='min'){w.min=true;el.hidden=true;renderTask()}else el.classList.toggle('max')});
+  const wh=$('.wh',el);let drag=null;
+  wh.addEventListener('pointerdown',e=>{if(e.target.closest('button')||el.classList.contains('max'))return;drag={x:e.clientX-el.offsetLeft,y:e.clientY-el.offsetTop};wh.setPointerCapture(e.pointerId)});
+  wh.addEventListener('pointermove',e=>{if(!drag)return;el.style.left=Math.max(-200,e.clientX-drag.x)+'px';el.style.top=Math.max(0,e.clientY-drag.y)+'px'});
+  wh.addEventListener('pointerup',()=>drag=null);
+  wh.addEventListener('dblclick',e=>{if(!e.target.closest('button'))el.classList.toggle('max')});
+  try{w.cleanup=A.render($('.wbody',el),w)||null}catch(e){console.error(e);$('.wbody',el).textContent='This app failed to start: '+e.message}
+  focusWin(wid);renderTask()}
+function focusWin(id){const w=wins[id];if(!w)return;w.el.style.zIndex=++z;for(const k in wins)wins[k].focus=(k===id);renderTask()}
+function closeWin(id){const w=wins[id];if(!w)return;try{if(typeof w.cleanup==='function')w.cleanup()}catch(e){}w.el.remove();delete wins[id];renderTask()}
+const PINNED=['files','search','settings'];
+function renderTask(){
+  const t=$('#tapps');if(!t)return;t.innerHTML='';
+  const apps=PINNED.slice();for(const id in wins){if(!apps.includes(wins[id].app))apps.push(wins[id].app)}
+  apps.forEach(app=>{const ws=Object.values(wins).filter(w=>w.app===app),b=document.createElement('button'),active=ws.some(w=>!w.min&&w.focus);
+    b.className='tb'+(active?' on':'');b.title=APPS[app].title;b.innerHTML=ico(APPS[app].icon,22)+(ws.length?'<i></i>':'');
+    b.onclick=()=>{if(!ws.length)return openApp(app);if(active){ws.forEach(w=>{w.min=true;w.el.hidden=true});renderTask()}else{const w=ws[ws.length-1];w.min=false;w.el.hidden=false;focusWin(w.id)}};
+    t.appendChild(b)})}
+function tabs(b,list,start){
+  b.innerHTML='<div class="tabs"></div><div class="tc"></div>';const tb=$('.tabs',b),tc=$('.tc',b);let cur=start||0;
+  function go(i){cur=i;$$('.tabs button',b).forEach((x,j)=>x.classList.toggle('on',j===i));tc.innerHTML='';list[i][1](tc,()=>go(cur))}
+  list.forEach((t,i)=>{const x=document.createElement('button');x.textContent=t[0];x.onclick=()=>go(i);tb.appendChild(x)});go(cur);return{go,refresh:()=>go(cur)}}
+const isAdmin=()=>S&&S.role==='admin';
+
+/* ================= desktop, start menu, tray ================= */
+const ORDER=['files','search','designer','security','recorder','usb','health','settings'];
+function renderDesk(){
+  $('#dmark').innerHTML=logo();$('#startbtn').innerHTML='<span style="width:24px;height:24px;display:block">'+logo()+'</span>';
+  $('#icons').innerHTML=ORDER.map(id=>`<button class="dico" data-a="${id}">${ico(APPS[id].icon,34)}<span>${esc(APPS[id].title)}</span></button>`).join('');
+  $$('#icons .dico').forEach(b=>{b.ondblclick=()=>openApp(b.dataset.a);b.onkeydown=e=>{if(e.key==='Enter')openApp(b.dataset.a)}});
+  $('#start').innerHTML=`<input id="ssearch" placeholder="Search the web or type an address" style="width:100%;margin-bottom:14px"><b>Pinned</b>
+    <div class="pgrid" style="margin-top:8px">${ORDER.map(id=>`<button class="ptile" data-a="${id}">${ico(APPS[id].icon,30)}<span>${esc(APPS[id].title)}</span></button>`).join('')}</div>
+    <div class="sfoot"><div style="width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center">${ico('user',18)}</div><div style="flex:1"><b>${esc(S.name)}</b><br><small>${S.role==='admin'?'Administrator':S.role==='guest'?'Guest':'Standard user'}</small></div><button data-x="out">Sign out</button><button data-x="re">Restart</button></div>`;
+  $$('#start [data-a]').forEach(b=>b.onclick=()=>{$('#start').hidden=true;openApp(b.dataset.a)});
+  $$('#start [data-x]').forEach(b=>b.onclick=()=>{$('#start').hidden=true;if(b.dataset.x==='out')signOut();else location.reload()});
+  $('#ssearch').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){webSearch(e.target.value.trim());e.target.value='';$('#start').hidden=true}};
+  renderTask();
+  if(clockTimer)clearInterval(clockTimer);clockTick();clockTimer=setInterval(clockTick,15000)}
+function clockTick(){const d=new Date();$('#clock').innerHTML=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString([],{day:'2-digit',month:'short',year:'numeric'})}
+let batt=null;
+function trayUpdate(){
+  if(!S)return;
+  const n=usbCount(),unread=db.alerts.filter(a=>a.ts>db.alertSeen).length;
+  $('#t-usb').innerHTML=ico('usb',18)+'<b>'+n+'</b>';
+  $('#t-wifi').innerHTML=ico('wifi',18)+(navigator.onLine?'':'<b class="bd">off</b>');
+  $('#t-vol').innerHTML=ico('volume',18)+'<b>'+db.settings.volume+'%</b>';
+  $('#t-bat').innerHTML=ico('battery',18)+'<b>'+(batt?Math.round(batt.level*100)+'%':'AC')+'</b>';
+  $('#t-bell').innerHTML=ico('bell',18)+(unread?'<b class="wn">'+unread+'</b>':'');
+  $('#recind').hidden=recCount===0}
+if(navigator.getBattery)navigator.getBattery().then(b=>{batt=b;b.addEventListener('levelchange',trayUpdate);trayUpdate()}).catch(()=>{});
+addEventListener('online',trayUpdate);addEventListener('offline',trayUpdate);
+function pop(kind){
+  const p=$('#pop');if(!p.hidden&&p.dataset.k===kind){p.hidden=true;return}
+  p.dataset.k=kind;p.hidden=false;$('#start').hidden=true;
+  if(kind==='vol'){
+    p.innerHTML=`<h3>Volume</h3><input id="pv" type="range" min="0" max="${db.settings.cap}" value="${db.settings.volume}" style="width:100%"><div class="row" style="justify-content:space-between"><span id="pvl">${db.settings.volume}%</span><small>cap ${db.settings.cap}%</small></div><button id="pt">Play test sound</button><p><small>The cap keeps the speakers comfortable. An administrator can change it in Settings.</small></p>`;
+    $('#pv').oninput=e=>{const v=setVolume(e.target.value);$('#pvl').textContent=v+'%';trayUpdate()};$('#pt').onclick=()=>tone([440,554],0.6)}
+  else if(kind==='usb'){p.innerHTML='<h3>USB devices</h3>'+(usbList().length?usbList().map(d=>'<div>'+esc(d.name)+(d.letter?' <span class="tag">'+d.letter+':</span>':'')+'</div>').join(''):'<small>No devices connected.</small>')+'<p><button id="po">Open USB Manager</button></p>';$('#po').onclick=()=>{p.hidden=true;openApp('usb')}}
+  else if(kind==='wifi'){p.innerHTML='<h3>Network</h3><p>'+(navigator.onLine?'<span class="ok">Connected</span> (reported by the browser)':'<span class="bd">Offline</span>')+'</p><small>On the system image, NetworkManager provides the Wi-Fi list and VPN settings.</small>'}
+  else if(kind==='bat'){p.innerHTML='<h3>Battery</h3><p>'+(batt?Math.round(batt.level*100)+'% · '+(batt.charging?'charging':'on battery'):'Battery information is not available in this browser.')+'</p>'}
+  else if(kind==='bell'){db.alertSeen=Date.now();save();trayUpdate();
+    p.innerHTML='<h3>Alerts</h3>'+(db.alerts.length?db.alerts.slice(0,20).map(a=>`<div class="card"><b class="${a.kind==='bad'?'bd':a.kind==='warn'?'wn':''}">${esc(a.title)}</b><div>${esc(a.msg||'')}</div><small>${new Date(a.ts).toLocaleString()}</small></div>`).join('')+'<button id="pc">Clear all</button>':'<small>No alerts.</small>');
+    const c=$('#pc');if(c)c.onclick=()=>{db.alerts=[];save();p.hidden=true}}}
+function bootSplash(){
+  const b=$('#boot');if(!b)return;$('#bootlogo').innerHTML=logo();
+  const msgs=['Starting TechWorld…','Checking system files…','Mounting drives C: D: E: F:…','Starting firewall and protection…','Ready'];let i=0;
+  const iv=setInterval(()=>{i=Math.min(i+1,msgs.length-1);$('#bootmsg').textContent=msgs[i]},650);
+  const done=()=>{if(b.classList.contains('out'))return;clearInterval(iv);b.classList.add('out');setTimeout(()=>b.remove(),800)};
+  setTimeout(done,3300);setTimeout(()=>{addEventListener('keydown',done,{once:true});b.addEventListener('pointerdown',done)},700)}
+document.addEventListener('DOMContentLoaded',()=>{
+  applyTheme();bootSplash();
+  $('#startbtn').onclick=e=>{e.stopPropagation();$('#pop').hidden=true;const st=$('#start');st.hidden=!st.hidden;if(!st.hidden&&$('#ssearch'))$('#ssearch').focus()};
+  ['usb','wifi','vol','bat','bell'].forEach(k=>$('#t-'+k).onclick=e=>{e.stopPropagation();pop(k)});
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#start,#startbtn'))$('#start').hidden=true;if(!e.target.closest('#pop,.tray'))$('#pop').hidden=true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#start').hidden=true;$('#pop').hidden=true}});
+  showLogin()});
+
+/* ================= web search ================= */
+const ENGINES={google:['Google','https://www.google.com/search?q='],bing:['Bing','https://www.bing.com/search?q='],duck:['DuckDuckGo','https://duckduckgo.com/?q='],yahoo:['Yahoo','https://search.yahoo.com/search?p='],brave:['Brave Search','https://search.brave.com/search?q='],ecosia:['Ecosia','https://www.ecosia.org/search?q='],startpage:['Startpage','https://www.startpage.com/do/search?q=']};
+function webSearch(q,eng){
+  eng=eng||db.settings.engine;q=q.trim();if(!q)return;
+  let url;
+  if(/^https?:\/\/\S+$/i.test(q))url=q;else if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)&&!/\s/.test(q))url='https://'+q;
+  else{url=ENGINES[eng][1]+encodeURIComponent(q);db.searches=[q].concat(db.searches.filter(x=>x!==q)).slice(0,10);save()}
+  window.open(url,'_blank','noopener')}
+APPS.search={title:'Web Search',icon:'search',w:620,h:420,render(b,w){
+  const draw=()=>{b.innerHTML=`<h3>Search the web</h3><div class="row"><input id="q" style="flex:1;min-width:200px" placeholder="Type a search or a web address"><select id="e">${Object.keys(ENGINES).map(k=>`<option value="${k}"${k===db.settings.engine?' selected':''}>${ENGINES[k][0]}</option>`).join('')}</select><button class="pri" id="go">Search</button></div>
+    <div class="row" style="margin-top:8px"><button id="all">Open in several engines</button><small>(your browser may ask to allow pop-ups)</small></div>
+    <div class="note">Search engines do not allow their results to be embedded inside other pages, so results open in a normal browser tab. On the system image, a full browser (for example Firefox) is installed and every engine works the same way.</div>
+    <h3>Recent searches</h3>${db.searches.length?db.searches.map(s=>`<div><a href="#" data-s="${esc(s)}" style="color:var(--acc)">${esc(s)}</a></div>`).join(''):'<small>None yet.</small>'}`;
+    const q=$('#q'),e=$('#e');q.focus();
+    $('#go').onclick=()=>{db.settings.engine=e.value;webSearch(q.value,e.value);draw()};q.onkeydown=ev=>{if(ev.key==='Enter')$('#go').click()};
+    $('#all').onclick=()=>{if(!q.value.trim())return;['google','bing','duck','yahoo'].forEach(k=>webSearch(q.value,k))};
+    $$('[data-s]',b).forEach(a=>a.onclick=ev=>{ev.preventDefault();q.value=a.dataset.s})};
+  draw()}};
+
+/* ================= files ================= */
+APPS.files={title:'Files',icon:'folder',w:800,h:540,multi:true,render(b,w){
+  let drive=null,path=[],sel=null,edit=null;
+  const visible=l=>S.role!=='guest'||l==='F';
+  function draw(){
+    const D=drives();
+    if(drive&&!D[drive]){drive=null;path=[]}
+    if(edit)return drawEdit(D);
+    if(!drive){
+      b.innerHTML='<div class="drives">'+Object.keys(D).filter(visible).map(l=>{const d=D[l],used=sz(d.root),p=Math.min(100,used/(d.cap*GB)*100);
+        return `<div class="dcard" data-l="${l}">${ico('drive',28)}<div><b>${esc(d.label)} (${l}:)</b> ${d.removable?'<span class="tag">USB</span>':''}<div class="bar"><i style="width:${p}%" class="${p>90?'bad':p>80?'warn':''}"></i></div><small>${fmt(used)} used of ${d.cap} GB</small></div></div>`}).join('')+'</div>';
+      $$('.dcard',b).forEach(c=>c.onclick=()=>{drive=c.dataset.l;path=[];sel=null;draw()});return}
+    let node=getNode(D[drive].root,path);if(!node||node.t!=='d'){path=[];node=D[drive].root}
+    const pm=perm(S,drive,path);
+    let names=Object.keys(node.c);if(S.role==='guest'&&drive==='F'&&!path.length)names=names.filter(n=>n==='Guest');
+    names.sort((a,c)=>(node.c[a].t===node.c[c].t?a.localeCompare(c):node.c[a].t==='d'?-1:1));
+    b.innerHTML=`<div class="row" style="margin-bottom:8px"><button id="bd">Drives</button><button id="bu"${path.length?'':' disabled'}>Up</button><b style="flex:1">${drive}:\\${esc(path.join('\\'))}</b>
+      <button id="nf"${pm==='rw'?'':' disabled'}>New folder</button><button id="nt"${pm==='rw'?'':' disabled'}>New text file</button><button id="dl" class="bad"${pm==='rw'&&sel?'':' disabled'}>Delete</button></div>
+      ${pm==='r'?'<div class="note">Read-only for your account in this location.</div>':''}
+      <div>${names.length?names.map(n=>{const c=node.c[n];return `<div class="frow${sel===n?' sel':''}" data-n="${esc(n)}">${ico(c.t==='d'?'folder':'file',18)}<span class="n">${esc(n)}</span><span class="s">${fmt(sz(c))}</span></div>`}).join(''):'<small>This folder is empty.</small>'}</div>`;
+    $('#bd').onclick=()=>{drive=null;path=[];sel=null;draw()};
+    $('#bu').onclick=()=>{path.pop();sel=null;draw()};
+    $$('.frow',b).forEach(r=>{r.onclick=()=>{sel=r.dataset.n;draw()};r.ondblclick=()=>{const n=r.dataset.n,c=node.c[n];if(c.t==='d'){path.push(n);sel=null;draw()}else{edit=n;draw()}}});
+    $('#nf').onclick=()=>{const n=validName(prompt('Folder name'),node);if(!n)return toast('Name not accepted','Use a new name without \\ / : * ? " < > |','warn');node.c[n]={t:'d',c:{}};save();emit('drives')};
+    $('#nt').onclick=()=>{const n=validName(prompt('File name (for example notes.txt)'),node);if(!n)return toast('Name not accepted','Use a new name without \\ / : * ? " < > |','warn');node.c[n]={t:'f',x:''};save();edit=n;draw()};
+    $('#dl').onclick=()=>{if(!sel)return;const sys=(drive==='C'&&path[0]==='System');if(!confirm('Delete "'+sel+'"?'+(sys?'\n\nThis is a system location. Deleting it can stop the system from working.':'')))return;delete node.c[sel];sel=null;save();emit('drives');alertCheckSoon()}}
+  function drawEdit(D){
+    const node=getNode(D[drive].root,path),f=node&&node.c[edit];
+    if(!f||f.t!=='f'){edit=null;return draw()}
+    const pm=perm(S,drive,path),ro=pm!=='rw'||f.z!=null;
+    b.innerHTML=`<div class="row" style="margin-bottom:8px"><b style="flex:1">${drive}:\\${esc(path.concat(edit).join('\\'))}</b><button id="sv"${ro?' disabled':''} class="pri">Save</button><button id="cl">Close</button></div>
+      ${f.z!=null?'<div class="note">Placeholder system file ('+fmt(f.z)+'). It stands in for real data in this prototype.</div>':''}<textarea id="tx" class="code" style="height:340px"${ro?' readonly':''}></textarea>`;
+    $('#tx').value=f.x;$('#cl').onclick=()=>{edit=null;draw()};
+    $('#sv').onclick=()=>{const t=$('#tx').value;if(db.settings.avRealtime){const h=avHit(t);if(h){alertAdd('Threat blocked','Real-time protection stopped a save: '+h,'bad');return}}f.x=t;save();toast('Saved',edit,'ok');emit('drives')}}
+  w.on=t=>{if(t==='drives'&&!edit)draw()};draw()}};
+function alertCheckSoon(){setTimeout(()=>{if(S)runMonitor()},300)}
+
+/* ================= USB manager ================= */
+const USBDEV={'USB flash drive 32 GB':{k:'storage',gb:32},'USB flash drive 128 GB':{k:'storage',gb:128},'External SSD 512 GB':{k:'storage',gb:512},'External hard drive 1 TB':{k:'storage',gb:1000},'Mouse':{k:'hid'},'Keyboard':{k:'hid'},'Webcam':{k:'av'},'Printer':{k:'print'},'Phone (charging / transfer)':{k:'phone'},'Powered 4-port hub':{k:'hub'}};
+function usbList(){const o=[];(function rec(a){a.forEach(d=>{if(d){o.push(d);if(d.children)rec(d.children)}})})(usb.ports);return o}
+function usbCount(){return usbList().length}
+function freeLetter(){for(let c=71;c<=90;c++){const l=String.fromCharCode(c);if(!usbDrives[l]&&!db.drives[l])return l}return null}
+function usbAttach(arr,idx,name,real){
+  const spec=real?{k:'real'}:USBDEV[name];if(!spec||arr[idx])return;
+  const d={id:nextId++,name,k:spec.k};
+  if(spec.k==='storage'){const l=freeLetter();if(!l)return toast('No free drive letter','Eject a storage device first.','warn');d.letter=l;usbDrives[l]={label:name,cap:spec.gb,root:{t:'d',c:{}},removable:true}}
+  if(spec.k==='hub')d.children=Array(4).fill(null);
+  arr[idx]=d;toast('USB device connected',name+(d.letter?' mounted as '+d.letter+':':''),'ok');emit('usb');emit('drives')}
+function usbEject(arr,idx){const d=arr[idx];if(!d)return;(d.children||[]).forEach((c,i)=>c&&usbEject(d.children,i));if(d.letter)delete usbDrives[d.letter];arr[idx]=null;emit('usb');emit('drives')}
+APPS.usb={title:'USB Manager',icon:'usb',w:720,h:520,render(b,w){
+  function draw(){
+    let html=`<p class="mut">The laptop has <b>6 USB ports</b>. Add a powered hub to extend; every hub adds 4 ports. Storage devices get a drive letter and appear in Files.</p>`;
+    window.__slotMap=[];let n=0;
+    function render(arr,label,depth){arr.forEach((d,i)=>{const id=n++;window.__slotMap[id]={arr,i};
+      const pad='margin-left:'+(depth*22)+'px',lab=label?label+(i+1):'Port '+(i+1);
+      if(d){html+=`<div class="card" style="${pad}"><div class="row"><b style="flex:1">${esc(lab)} · ${esc(d.name)}</b>${d.letter?'<span class="tag">'+d.letter+':</span>':''}<button data-e="${id}">Safely remove</button></div></div>`;if(d.children)render(d.children,'Hub port ',depth+1)}
+      else{const opts=Object.keys(USBDEV).filter(k=>!(depth>0&&USBDEV[k].k==='hub'));
+        html+=`<div class="card" style="${pad}"><div class="row"><span style="width:100px">${esc(lab)}</span><select data-s="${id}">${opts.map(k=>`<option>${esc(k)}</option>`).join('')}</select><button data-a="${id}">Connect</button></div></div>`}})}
+    render(usb.ports,'',0);
+    html+=`<div class="row"><button id="real">${ico('usb',16)} Detect a real USB device (WebUSB)</button><small>${navigator.usb?'Chrome and Edge will ask you to pick a device.':'Not supported in this browser.'}</small></div>
+      <div class="note">Prototype: devices above are simulated. Port count, power limits and hubs are decided by the hardware; the system image uses udev and udisks to mount real storage the same way.</div>`;
+    b.innerHTML=html;
+    $$('[data-a]',b).forEach(x=>x.onclick=()=>{const s=window.__slotMap[+x.dataset.a],sel=$('[data-s="'+x.dataset.a+'"]',b);usbAttach(s.arr,s.i,sel.value)});
+    $$('[data-e]',b).forEach(x=>x.onclick=()=>{const s=window.__slotMap[+x.dataset.e];usbEject(s.arr,s.i)});
+    $('#real').onclick=async()=>{if(!navigator.usb)return toast('Not available','WebUSB is not supported in this browser.','warn');
+      try{const dev=await navigator.usb.requestDevice({filters:[]});const i=usb.ports.indexOf(null);if(i<0)return toast('No free port','Remove a device first.','warn');usbAttach(usb.ports,i,'Real device: '+(dev.productName||'USB device'),true)}catch(e){toast('No device selected',e.name,'warn')}}}
+  w.on=t=>{if(t==='usb')draw()};draw()}};
+
+/* ================= security centre ================= */
+function nftables(){
+  const ins=db.fw.filter(r=>r.dir==='in'),outs=db.fw.filter(r=>r.dir==='out');
+  const line=r=>{const ports=r.port.replace(/\s/g,'');const m=ports?`${r.proto} dport { ${ports.split(',').join(', ')} }`:`meta l4proto ${r.proto}`;return `    ${m} ${r.act==='allow'?'accept':'drop'}  # ${r.name.replace(/[^\w ()-]/g,'')}`};
+  return `# Generated by TechWorld prototype. Review before use.\ntable inet filter {\n  chain input {\n    type filter hook input priority 0; policy drop;\n    ct state established,related accept\n    iif lo accept\n    ip protocol icmp accept\n${ins.map(line).join('\n')}\n  }\n  chain forward {\n    type filter hook forward priority 0; policy drop;\n  }\n  chain output {\n    type filter hook output priority 0; policy accept;\n${outs.map(line).join('\n')}\n  }\n}\n`}
+function scanAll(drivesWanted){
+  const res={files:0,threats:[],at:Date.now()},D=drives();
+  for(const l of drivesWanted){if(!D[l])continue;walkFiles(D[l].root,[],(f,p)=>{res.files++;if(f.x){const h=avHit(f.x);if(h)res.threats.push({drive:l,path:p,sig:h})}})}
+  return res}
+APPS.security={title:'Security Center',icon:'shield',w:780,h:560,render(b,w){
+  const T=tabs(b,[['Firewall',(c,rf)=>{
+    const adm=isAdmin();
+    c.innerHTML=`<div class="card"><div class="row"><b style="flex:1">Firewall</b><label><input type="checkbox" id="fwo"${db.settings.firewall?' checked':''}${adm?'':' disabled'}> Enabled</label></div><small>Default policy: block incoming, allow outgoing.</small></div>
+      <h3>Rules</h3><table><tr><th>Name</th><th>Direction</th><th>Protocol</th><th>Port(s)</th><th>Action</th><th></th></tr>${db.fw.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${r.dir==='in'?'Incoming':'Outgoing'}</td><td>${esc(r.proto)}</td><td>${esc(r.port||'any')}</td><td class="${r.act==='allow'?'ok':'bd'}">${r.act==='allow'?'Allow':'Block'}</td><td>${adm?`<button data-d="${i}">Remove</button>`:''}</td></tr>`).join('')}</table>
+      ${adm?`<div class="card" style="margin-top:10px"><div class="grid2"><div class="fld"><label>Name</label><input id="rn" maxlength="30"></div><div class="fld"><label>Direction</label><select id="rd"><option value="in">Incoming</option><option value="out">Outgoing</option></select></div><div class="fld"><label>Protocol</label><select id="rp"><option>tcp</option><option>udp</option></select></div><div class="fld"><label>Ports (comma separated, blank = any)</label><input id="rt" placeholder="8080,8443"></div><div class="fld"><label>Action</label><select id="ra"><option value="allow">Allow</option><option value="block">Block</option></select></div></div><p><button id="radd" class="pri">Add rule</button></p></div>`:'<small>Only an administrator can change rules.</small>'}
+      <div class="row" style="margin:10px 0"><button id="probe">Simulate an incoming probe</button><button id="nft">Show nftables version</button></div><div id="fwx"></div>
+      <h3>Log</h3><div id="fwl">${db.fwlog.length?db.fwlog.slice(0,8).map(x=>'<div><small>'+esc(x)+'</small></div>').join(''):'<small>No events.</small>'}</div>
+      <div class="note">Prototype: this panel edits a rule list and generates the real nftables ruleset text. Enforcement happens on the system image, where this text is loaded into the kernel firewall.</div>`;
+    if(adm){$('#fwo').onchange=e=>{db.settings.firewall=e.target.checked;save();if(!e.target.checked)alertAdd('Firewall turned off','Your computer is exposed on the network.','warn')};
+      $$('[data-d]',c).forEach(x=>x.onclick=()=>{db.fw.splice(+x.dataset.d,1);save();rf()});
+      $('#radd').onclick=()=>{const n=$('#rn').value.trim(),pt=$('#rt').value.replace(/\s/g,'');if(!n)return toast('Name needed','Give the rule a name.','warn');if(pt&&!/^\d{1,5}(,\d{1,5})*$/.test(pt))return toast('Ports not valid','Use numbers separated by commas.','warn');
+        db.fw.push({name:n,dir:$('#rd').value,proto:$('#rp').value,port:pt,act:$('#ra').value});save();rf()}}
+    $('#probe').onclick=()=>{const ports=[23,22,445,3389,8080],p=ports[Math.floor(Math.random()*ports.length)],blocked=db.settings.firewall;
+      const entry=new Date().toLocaleTimeString()+'  '+(blocked?'BLOCKED':'ALLOWED (firewall off)')+'  incoming tcp port '+p+' from 203.0.113.'+(1+Math.floor(Math.random()*200));db.fwlog.unshift(entry);db.fwlog=db.fwlog.slice(0,30);save();rf()};
+    $('#nft').onclick=()=>{$('#fwx').innerHTML='<textarea class="code" readonly style="height:260px"></textarea><div class="row" style="margin-top:6px"><button id="nfd">Download rules.nft</button></div>';$('#fwx textarea').value=nftables();$('#nfd').onclick=()=>download('rules.nft',nftables())}
+  }],['Antivirus',(c,rf)=>{
+    const adm=isAdmin(),q=getNode(db.vfs.C,['Quarantine']);
+    c.innerHTML=`<div class="card"><div class="row"><b style="flex:1">Real-time protection</b><label><input type="checkbox" id="avo"${db.settings.avRealtime?' checked':''}${adm?'':' disabled'}> Enabled</label></div><small>Blocks saving files that match a known signature.</small></div>
+      <div class="row"><button class="pri" id="sq">Quick scan (D:, E:, F:)</button><button id="sf">Full scan (all drives)</button><button id="mk">Create harmless test file</button></div>
+      <div id="sres" style="margin-top:10px">${db.scans?scanHtml(db.scans):'<small>No scan has run yet.</small>'}</div>
+      <h3>Quarantine (${Object.keys(q.c).length})</h3>${Object.keys(q.c).length?Object.keys(q.c).map(n=>`<div class="row"><span style="flex:1">${esc(n)}</span>${adm?`<button class="bad" data-x="${esc(n)}">Delete</button>`:''}</div>`).join(''):'<small>Empty.</small>'}
+      <div class="note">Prototype: this scanner looks for the industry-standard EICAR test string and one demo signature, in the virtual drives only. It is not a malware engine. The system image uses ClamAV with automatic signature updates, plus sandboxing and a read-only system partition. The test file may trigger your computer's own antivirus; it is harmless.</div>`;
+    if(adm)$('#avo').onchange=e=>{db.settings.avRealtime=e.target.checked;save();if(!e.target.checked)alertAdd('Real-time protection off','New files will not be checked.','warn')};
+    const run=list=>{db.scans=scanAll(list);save();rf();if(db.scans.threats.length)alertAdd('Threats found',db.scans.threats.length+' file(s). Open Security Center to quarantine.','bad')};
+    $('#sq').onclick=()=>run(['D','E','F']);$('#sf').onclick=()=>run(Object.keys(drives()));
+    $('#mk').onclick=()=>{const dir=getNode(db.vfs.D,['Documents']);if(S.role==='guest')return toast('Not allowed','Guests cannot write to D:.','warn');dir.c['eicar-test.txt']={t:'f',x:EICAR};save();toast('Test file created','D:\\Documents\\eicar-test.txt','ok');emit('drives')};
+    $$('[data-x]',c).forEach(x=>x.onclick=()=>{delete q.c[x.dataset.x];save();rf()});
+    $$('[data-q]',c).forEach(x=>x.onclick=()=>{const t=db.scans.threats[+x.dataset.q],D=drives();if(!adm)return toast('Administrator needed','Only an administrator can quarantine files.','warn');
+      const dir=getNode(D[t.drive].root,t.path.slice(0,-1)),name=t.path[t.path.length-1];if(!dir||!dir.c[name])return;
+      const f=dir.c[name];delete dir.c[name];q.c[Date.now()+'_'+name]={t:'f',x:'[contents removed: '+t.sig+']'};db.scans.threats.splice(+x.dataset.q,1);save();rf();emit('drives')})
+  }]]);
+  function scanHtml(s){return `<div class="card"><b>${s.threats.length?'<span class="bd">'+s.threats.length+' threat(s) found</span>':'<span class="ok">No threats found</span>'}</b> · ${s.files} files checked · ${new Date(s.at).toLocaleTimeString()}${s.threats.map((t,i)=>`<div class="row" style="margin-top:6px"><span style="flex:1">${esc(t.drive+':\\'+t.path.join('\\'))} <small>${esc(t.sig)}</small></span><button class="bad" data-q="${i}">Quarantine</button></div>`).join('')}</div>`}
+  w.on=t=>{if(t==='drives')T.refresh()}}};
+
+/* ================= recorder ================= */
+APPS.recorder={title:'Recorder',icon:'record',w:680,h:540,render(b,w){
+  let stream=null,rec=null,chunks=[],mode='',items=[];
+  function type(){const c=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];return window.MediaRecorder?c.find(t=>MediaRecorder.isTypeSupported(t))||'':null}
+  function draw(status){
+    b.innerHTML=`<div class="note">A red dot appears in the taskbar whenever recording is active. Record only with the consent of everyone who can be seen or heard.</div>
+      <div class="row"><button class="pri" id="rs"${rec?' disabled':''}>Record screen</button><button id="rc"${rec?' disabled':''}>Record camera and microphone</button><button class="bad" id="rx"${rec?'':' disabled'}>Stop</button></div>
+      <p class="${status&&status.bad?'wn':'mut'}">${esc(status?status.t:(rec?'Recording '+mode+'…':'Ready.'))}</p><video id="pv" controls muted style="display:none"></video>
+      <h3>This session</h3>${items.length?items.map(i=>`<div class="row"><span style="flex:1">${esc(i.name)} <small>${fmt(i.size)}</small></span><a href="${i.url}" download="${esc(i.name)}"><button>Download</button></a></div>`).join(''):'<small>No recordings yet. Recordings stay in memory until you download them.</small>'}`;
+    $('#rs').onclick=()=>begin('screen');$('#rc').onclick=()=>begin('camera');$('#rx').onclick=stop}
+  async function begin(k){
+    if(!window.MediaRecorder||!navigator.mediaDevices)return draw({t:'This browser cannot record.',bad:1});
+    try{stream=k==='screen'?await navigator.mediaDevices.getDisplayMedia({video:true,audio:true}):await navigator.mediaDevices.getUserMedia({video:true,audio:true})}catch(e){return draw({t:'Permission not given or no device found ('+e.name+').',bad:1})}
+    const mt=type();chunks=[];mode=k;rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm',name='recording-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'-'+mode+'.'+ext;
+      items.unshift({name,size:blob.size,url:URL.createObjectURL(blob)});stream.getTracks().forEach(t=>t.stop());stream=null;rec=null;recCount=Math.max(0,recCount-1);trayUpdate();draw({t:'Saved '+name});const v=$('#pv');v.style.display='block';v.src=items[0].url};
+    stream.getVideoTracks()[0].addEventListener('ended',()=>{if(rec&&rec.state!=='inactive')stop()});
+    rec.start(1000);recCount++;trayUpdate();draw();const v=$('#pv');v.style.display='block';v.srcObject=stream;v.play().catch(()=>{})}
+  function stop(){if(rec&&rec.state!=='inactive')rec.stop()}
+  draw();
+  return()=>{if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();recCount=Math.max(0,recCount-1)}if(stream)stream.getTracks().forEach(t=>t.stop());items.forEach(i=>URL.revokeObjectURL(i.url));trayUpdate()}}};
+
+/* ================= health, monitor, snapshots ================= */
+function snapshot(name,quiet){db.snaps.unshift({id:nextId++,name,ts:Date.now(),vfs:JSON.stringify(db.vfs)});db.snaps=db.snaps.slice(0,6);save();if(!quiet)toast('Snapshot saved',name,'ok')}
+function autoSnap(){const t=db.snaps[0];if(!t||Date.now()-t.ts>86400000)snapshot('Automatic daily snapshot',true)}
+function restoreSnap(id){const s=db.snaps.find(x=>x.id===id);if(!s)return;snapshot('Before restore',true);db.vfs=JSON.parse(s.vfs);save();emit('drives');toast('System restored','Snapshot from '+new Date(s.ts).toLocaleString(),'ok')}
+const FIXES={
+  restoreCore(){const sys=getNode(db.vfs.C,['System']);sys.c['core.cfg']={t:'f',x:CORE_CFG}},
+  freeC(){const u=getNode(db.vfs.C,['Users']);for(const k of Object.keys(u.c))if(k.startsWith('bigfile'))delete u.c[k]},
+  snap(){snapshot('Manual snapshot',true)},fwOn(){db.settings.firewall=true},avOn(){db.settings.avRealtime=true}};
+function runChecks(){
+  const r=[],add=(name,st,detail,fix)=>r.push({name,st,detail,fix});
+  const core=getNode(db.vfs.C,['System','core.cfg']);
+  if(core&&core.t==='f'&&core.x.includes('boot=verified'))add('System configuration','ok','C:\\System\\core.cfg is intact.');else add('System configuration','bad','C:\\System\\core.cfg is missing or damaged. The system may not start correctly.','restoreCore');
+  const D=drives();
+  for(const l of Object.keys(D)){if(D[l].removable)continue;const p=sz(D[l].root)/(D[l].cap*GB)*100;
+    if(p>=95)add('Drive '+l+': space','bad',Math.round(p)+'% full. Free space or add a drive.',l==='C'?'freeC':null);else if(p>=85)add('Drive '+l+': space','warn',Math.round(p)+'% full.');else add('Drive '+l+': space','ok',Math.round(p)+'% used.')}
+  add('Administrator account',Object.values(db.users).some(u=>u.role==='admin')?'ok':'bad',Object.values(db.users).some(u=>u.role==='admin')?'At least one administrator exists.':'No administrator account.');
+  const sn=db.snaps[0];if(sn&&Date.now()-sn.ts<7*86400000)add('Snapshots','ok','Latest snapshot: '+new Date(sn.ts).toLocaleString());else add('Snapshots','warn','No snapshot in the last 7 days.','snap');
+  add('Firewall',db.settings.firewall?'ok':'warn',db.settings.firewall?'On.':'Off.',db.settings.firewall?null:'fwOn');
+  add('Real-time antivirus',db.settings.avRealtime?'ok':'warn',db.settings.avRealtime?'On.':'Off.',db.settings.avRealtime?null:'avOn');
+  const bytes=(localStorage.getItem(KEY)||'').length*2;add('Prototype storage',bytes>4e6?'warn':'ok',fmt(bytes)+' of roughly 5 MB browser storage used.');
+  return r}
+const seen=new Set();
+function runMonitor(){if(!S)return;const r=runChecks(),now=new Set();
+  r.forEach(c=>{if(c.st!=='ok'){const k=c.name+'|'+c.st;now.add(k);if(!seen.has(k)){seen.add(k);alertAdd(c.name,c.detail,c.st==='bad'?'bad':'warn')}}});
+  for(const k of Array.from(seen))if(!now.has(k))seen.delete(k);
+  for(const id in wins)if(wins[id].app==='health'&&wins[id].on)wins[id].on('health')}
+function startMonitor(){clearInterval(monitorTimer);seen.clear();runMonitor();monitorTimer=setInterval(runMonitor,30000)}
+APPS.health={title:'System Health & Repair',icon:'wrench',w:780,h:580,render(b,w){
+  const T=tabs(b,[['Health',(c,rf)=>{const r=runChecks();
+    c.innerHTML=`<p class="mut">The monitor checks every 30 seconds and raises an alert when something changes.</p><table><tr><th></th><th>Check</th><th>Result</th><th></th></tr>${r.map((x,i)=>`<tr><td class="${x.st==='ok'?'ok':x.st==='warn'?'wn':'bd'}">${x.st==='ok'?'●':x.st==='warn'?'▲':'✖'}</td><td>${esc(x.name)}</td><td>${esc(x.detail)}</td><td>${x.fix?`<button class="pri" data-f="${x.fix}">Repair</button>`:''}</td></tr>`).join('')}</table>
+      <div class="row" style="margin-top:10px"><button id="rn">Run checks now</button></div>
+      <h3>Try a failure</h3><div class="row"><button id="s1" ${isAdmin()?'':'disabled'}>Damage the system configuration</button><button id="s2" ${isAdmin()?'':'disabled'}>Fill drive C:</button></div><small>These simulate a software malfunction so you can see the alert and the repair. Administrator only.</small>`;
+    $('#rn').onclick=()=>{runMonitor();rf()};
+    $$('[data-f]',c).forEach(x=>x.onclick=()=>{FIXES[x.dataset.f]();save();emit('drives');runMonitor();rf();toast('Repair done','The check will run again.','ok')});
+    $('#s1').onclick=()=>{const sys=getNode(db.vfs.C,['System']);sys.c['core.cfg']={t:'f',x:'corrupted'};save();runMonitor();rf()};
+    $('#s2').onclick=()=>{const u=getNode(db.vfs.C,['Users']),cap=db.drives.C.cap*GB,need=Math.max(0,cap*0.96-sz(db.vfs.C));u.c['bigfile.tmp']={t:'f',x:'',z:need};save();emit('drives');runMonitor();rf()}
+  }],['Snapshots',(c,rf)=>{c.innerHTML=`<div class="row"><input id="sn" placeholder="Snapshot name" maxlength="40"><button class="pri" id="sa"${isAdmin()?'':' disabled'}>Take snapshot</button></div>
+    <p><small>A snapshot saves the state of all drives. Restoring first takes a safety snapshot. The system image does this with Btrfs or Timeshift snapshots and a second system partition.</small></p>
+    ${db.snaps.length?'<table><tr><th>Name</th><th>When</th><th></th></tr>'+db.snaps.map(s=>`<tr><td>${esc(s.name)}</td><td>${new Date(s.ts).toLocaleString()}</td><td>${isAdmin()?`<button data-r="${s.id}">Restore</button>`:''}</td></tr>`).join('')+'</table>':'<small>No snapshots.</small>'}`;
+    $('#sa').onclick=()=>{snapshot($('#sn').value.trim()||'Manual snapshot');rf()};
+    $$('[data-r]',c).forEach(x=>x.onclick=()=>{if(confirm('Restore this snapshot? Changes since then will be lost (a safety snapshot is taken first).')){restoreSnap(+x.dataset.r);runMonitor();rf()}})}]]);
+  w.on=t=>{if(t==='health'||t==='drives')T.refresh()}}};
+
+/* ================= settings ================= */
+APPS.settings={title:'Settings',icon:'gear',w:720,h:540,render(b,w){
+  tabs(b,[['Sound',(c)=>{const adm=isAdmin();
+    c.innerHTML=`<div class="card"><label>Volume: <b id="vl">${db.settings.volume}%</b></label><input id="v" type="range" min="0" max="${db.settings.cap}" value="${db.settings.volume}" style="width:100%"></div>
+      <div class="card"><label>Maximum volume (cap): <b id="cl">${db.settings.cap}%</b></label><input id="cp" type="range" min="30" max="100" value="${db.settings.cap}" style="width:100%"${adm?'':' disabled'}><small>${adm?'Default is 70%. Raising it above 70% asks for confirmation.':'Only an administrator can change the cap.'}</small></div>
+      <div class="row"><button id="tt">Play test sound</button></div>
+      <div class="note">The cap and the volume curve are software. How loud the speakers really are also depends on the speaker and amplifier hardware, so the default curve should be tuned with a sound meter on the actual laptop.</div>`;
+    $('#v').oninput=e=>{$('#vl').textContent=setVolume(e.target.value)+'%';trayUpdate()};$('#tt').onclick=()=>tone([440,554],0.7);
+    $('#cp').onchange=e=>{let v=+e.target.value;if(v>70&&!confirm('A cap above 70% can be uncomfortably loud. Continue?')){e.target.value=db.settings.cap;return}
+      db.settings.cap=v;$('#cl').textContent=v+'%';if(db.settings.volume>v)setVolume(v);const r=$('#v');r.max=v;r.value=db.settings.volume;$('#vl').textContent=db.settings.volume+'%';save();trayUpdate()}
+  }],['Accounts',(c,rf)=>{
+    if(S.role==='guest'){c.innerHTML='<p>Guest sessions have no account settings. Sign in with an account to change them.</p>';return}
+    const me=db.users[S.name];
+    c.innerHTML=`<div class="card"><h3>${esc(S.name)} <span class="tag">${esc(S.role)}</span></h3>
+      <div class="grid2"><div class="fld"><label>Current password</label><input id="p0" type="password" autocomplete="current-password"></div><div class="fld"><label>New password (8+ characters)</label><input id="p1" type="password" autocomplete="new-password"></div></div>
+      <p><button id="pc">Change password</button> <span id="pm" class="wn"></span></p>
+      <div class="row" style="margin-bottom:6px"><span style="flex:1">Fingerprint: <b>${me.fp?'enrolled (simulated)':'not enrolled'}</b></span><button id="fp">${me.fp?'Remove':'Enrol (simulated)'}</button></div>
+      <div class="row"><span style="flex:1">Thumb: <b>${me.thumb?'enrolled (simulated)':'not enrolled'}</b></span><button id="tm">${me.thumb?'Remove':'Enrol (simulated)'}</button></div>
+      <small>Real fingerprint and thumb sign-in needs a supported sensor and fprintd on the system image.</small></div>
+      ${isAdmin()?`<div class="card"><h3>All accounts</h3><table>${Object.keys(db.users).map(n=>`<tr><td>${esc(n)}</td><td>${esc(db.users[n].role)}</td><td>${n!==S.name?`<button class="bad" data-d="${esc(n)}">Delete</button>`:''}</td></tr>`).join('')}</table>
+        <div class="grid2" style="margin-top:8px"><div class="fld"><label>New account name</label><input id="un" maxlength="24"></div><div class="fld"><label>Password (8+)</label><input id="up" type="password" autocomplete="new-password"></div><div class="fld"><label>Type</label><select id="ur"><option value="standard">Standard</option><option value="admin">Administrator</option></select></div></div><p><button class="pri" id="ua">Add account</button> <span id="um" class="wn"></span></p></div>`:''}`;
+    $('#pc').onclick=async()=>{const m=$('#pm');if(await hashPw($('#p0').value,me.salt)!==me.hash)return m.textContent='Current password is wrong.';const n=$('#p1').value;if(n.length<8)return m.textContent='New password is too short.';me.salt=rnd();me.hash=await hashPw(n,me.salt);save();toast('Password changed','','ok');rf()};
+    $('#fp').onclick=()=>{me.fp=!me.fp;save();rf()};$('#tm').onclick=()=>{me.thumb=!me.thumb;save();rf()};
+    if(isAdmin()){$$('[data-d]',c).forEach(x=>x.onclick=()=>{const n=x.dataset.d;if(confirm('Delete account '+n+'?')){delete db.users[n];save();rf()}});
+      $('#ua').onclick=async()=>{const n=$('#un').value.trim(),p=$('#up').value,m=$('#um');if(!/^[A-Za-z0-9_.-]{2,24}$/.test(n))return m.textContent='Name: 2–24 letters, digits, . _ -';if(db.users[n]||n.toLowerCase()==='guest')return m.textContent='That name is taken.';if(p.length<8)return m.textContent='Password too short.';
+        const salt=rnd();db.users[n]={role:$('#ur').value,salt,hash:await hashPw(p,salt),fp:false,thumb:false};save();rf()}}
+  }],['Display',(c,rf)=>{c.innerHTML=`<div class="card"><div class="row"><label>Theme <select id="th"><option value="dark">Dark</option><option value="light">Light</option></select></label><label>Accent <select id="ac"><option value="#0067c0">Blue</option><option value="#107c10">Green</option><option value="#d83b01">Orange</option><option value="#8764b8">Purple</option></select></label><label>Wallpaper <select id="wp"><option value="bloom">Bloom</option><option value="night">Night</option><option value="forest">Forest</option></select></label></div></div>`;
+    $('#th').value=db.settings.theme;$('#ac').value=db.settings.accent;$('#wp').value=db.settings.wallpaper||'bloom';
+    $('#wp').onchange=e=>{db.settings.wallpaper=e.target.value;save();applyTheme()};
+    $('#th').onchange=e=>{db.settings.theme=e.target.value;save();applyTheme()};$('#ac').onchange=e=>{db.settings.accent=e.target.value;save();applyTheme()}
+  }],['About',(c)=>{c.innerHTML=`<h3>TechWorld prototype 0.1</h3><p><small>What is real in this prototype:</small></p>
+    <table><tr><th>Area</th><th>Status</th></tr>
+    <tr><td>Desktop, windows, icons, Files, drives C/D/E/F, accounts, passwords, guest session, drive-space advisor, volume cap, web search, configurator</td><td class="ok">Working in the page</td></tr>
+    <tr><td>Screen and camera recording</td><td class="ok">Working (browser permission needed; may need http://localhost or https)</td></tr>
+    <tr><td>Firewall, antivirus, fingerprint, USB ports, snapshots</td><td class="wn">Simulated here. The panels are real working designs; enforcement needs the Linux system image (nftables, ClamAV, fprintd, udev, Btrfs snapshots)</td></tr>
+    <tr><td>Passwords</td><td class="wn">Salted SHA-256 in browser storage. Adequate for a demo, not for a real operating system (which uses PAM and a protected shadow file)</td></tr>
+    <tr><td>Windows programs (.exe)</td><td class="wn">Not run natively. On the Linux image, Wine or Proton runs many but not all of them</td></tr>
+    <tr><td>Chip-level design</td><td class="bd">Not part of this tool. See the Computer Designer notes</td></tr></table>
+    <p><small>Data is stored only in this browser. Clearing site data resets everything.</small></p><p><button class="bad" id="rs"${isAdmin()?'':' disabled'}>Reset prototype (erase all data)</button></p>`;
+    $('#rs').onclick=()=>{if(confirm('Erase all accounts, files and settings in this prototype?')){localStorage.removeItem(KEY);location.reload()}}}]])}};
+
+/* ================= computer designer ================= */
+const PROFILES={
+  office:{name:'Office and study',w:9,tdp:15,gpu:0,ram:8,cpu:'4–6 core mobile CPU, about 15 W class, integrated graphics',thermal:'Chassis up to about 16 mm; single small fan or fanless is acceptable.'},
+  dev:{name:'Developer',w:14,tdp:28,gpu:0,ram:16,cpu:'8-core mobile CPU, about 28 W class, integrated graphics',thermal:'Chassis about 16–20 mm; one fan with a heat pipe.'},
+  creative:{name:'Creative (photo and video)',w:22,tdp:45,gpu:50,ram:32,cpu:'8–12 core mobile CPU, about 45 W class, with a 6–8 GB discrete GPU',thermal:'Chassis about 20–25 mm; two fans and two or more heat pipes.'},
+  gaming:{name:'Gaming',w:35,tdp:45,gpu:80,ram:16,cpu:'8-core high-performance mobile CPU, about 45 W class, with an 8 GB discrete GPU',thermal:'Chassis about 22–28 mm; two fans and a vapour chamber or three or more heat pipes.'}};
+function ceilTo(x,s){return Math.ceil(x/s)*s}
+function compute(i){
+  const P=PROFILES[i.profile],g=Math.pow(1.25,i.years),os=40,r={checks:[],parts:[]};
+  const docs=i.docs*g,ph=i.photos*g,vid=i.videos*g,apps=i.apps*g;
+  const L={C:ceilTo(Math.max(120,(os+apps)*1.2),10),D:ceilTo(Math.max(50,docs*1.2),10),E:ceilTo(Math.max(50,(ph+vid)*1.2),10),F:ceilTo(Math.max(50,i.backup?(docs+ph)*1.2:50),10)};
+  const total=L.C+L.D+L.E+L.F,need=total/0.85,SSD=[256,512,1024,2048,4096],HDD=[1000,2000,4000,8000];
+  let ssd,hdd=0,place={C:'SSD',D:'SSD',E:'SSD',F:'SSD'},over=false;
+  if(need<=2048)ssd=SSD.find(s=>s>=need);
+  else{ssd=SSD.find(s=>s>=(L.C+L.D)/0.85)||4096;const hn=(L.E+L.F)/0.85;hdd=HDD.find(s=>s>=hn)||8000;over=hn>8000;place.E=place.F='Second drive'}
+  r.layout=L;r.place=place;r.ssd=ssd;r.hdd=hdd;r.total=total;r.growth=g;
+  const res=i.res==='4k'?3:i.res==='qhd'?1:0,avg=P.w+(i.size-13.3)*0.8+res;
+  const wh=ceilTo(avg*i.hours*1.15,5),peak=P.tdp+P.gpu+25+10,CH=[45,65,90,100,120,140,180,230,300],ch=CH.find(c=>c>=peak)||300;
+  r.avgW=Math.round(avg*10)/10;r.wh=wh;r.charger=ch;r.peak=peak;
+  const n=i.usbPorts,usbA=Math.ceil(n*2/3),usbC=Math.floor(n/3);
+  r.usbPlan=usbA+' × USB-A 3.2 and '+usbC+' × USB-C (at least one with power delivery and DisplayPort)';r.usbWorst=Math.round(n*4.5*10)/10;
+  const chk=(st,t,d)=>r.checks.push({st,t,d});
+  if(i.ram<P.ram)chk('warn','Memory below the profile minimum',i.ram+' GB is below the '+P.ram+' GB suggested for '+P.name+'.');else chk('ok','Memory',i.ram+' GB meets the '+P.ram+' GB suggested for '+P.name+'.');
+  if(wh>160)chk('bad','Battery too large to carry on aircraft','Required about '+wh+' Wh; lithium batteries over 160 Wh are not allowed on passenger aircraft. Lower the target hours or the display size.');
+  else if(wh>100)chk('warn','Battery above 100 Wh','About '+wh+' Wh. Airline approval is needed between 100 and 160 Wh.');else chk('ok','Battery size','About '+wh+' Wh for '+i.hours+' h (estimate).');
+  if((i.profile==='gaming'||i.profile==='creative')&&i.size<=14)chk('warn','Cooling is tight at '+i.size+' inches','This profile draws up to about '+peak+' W; a small chassis will throttle. Prefer 15.6 inches or larger.');
+  if(i.size>=16&&i.hours>=10)chk('warn','Large display with long battery target','The estimate drives the battery above typical sizes. Consider a lower target.');
+  chk(n>6?'warn':'ok','USB ports ('+n+')',n+' ports need a USB controller or hub chip with enough lanes. Worst case they could source '+r.usbWorst+' W together, so the design needs per-port current limits and a software cap.');
+  if(over)chk('bad','Storage above 8 TB of second drive','Reduce growth years or move media to an external drive.');
+  if(ssd>=4096)chk('warn','Largest internal SSD size','Plan external storage for further growth.');
+  if(hdd)chk('warn','Second internal drive','Needs a second M.2 slot or a 2.5-inch bay. Thin chassis usually have neither; use a powered external USB drive instead.');
+  chk('ok','Wi-Fi and Bluetooth','Choose a module with in-kernel Linux drivers (for example Intel AX or BE series, or MediaTek MT79xx).');
+  if(i.fp)chk('ok','Fingerprint reader','Choose a sensor listed as supported by libfprint; check its supported-devices list before buying.');
+  chk('ok','Privacy','Camera shutter and hardware microphone switch recommended.');
+  r.parts=[['Processor',P.cpu,'Pick a specific model from a certified list; confirm Linux driver support.'],
+    ['Memory',i.ram+' GB: two DDR5 SO-DIMM slots (upgradeable) or soldered LPDDR5X (thinner, not upgradeable)',''],
+    ['Primary drive',ssd+' GB NVMe SSD (M.2 2280)','Holds '+(hdd?'C: and D:':'C:, D:, E: and F:')+'.'],
+    ['Second drive',hdd?(hdd/1000)+' TB (second M.2 SSD, 2.5-inch HDD, or external USB)':'Not needed','Holds '+(hdd?'E: and F:.':'nothing; all drives fit on the primary SSD.')],
+    ['Display',i.size+'-inch '+(i.panel==='oled'?'OLED':'IPS')+' '+({fhd:'FHD (1920×1200)',qhd:'QHD (2560×1600)','4k':'4K (3840×2400)'})[i.res],'Matte option reduces glare.'],
+    ['Battery','about '+wh+' Wh Li-ion/Li-polymer','Estimated average draw '+r.avgW+' W.'],
+    ['Charger',ch+' W USB-C power delivery','Sized to the peak draw of about '+peak+' W.'],
+    ['USB ports',r.usbPlan,'Per-port current limit and a software cap.'],
+    ['Wireless','Wi-Fi 6E/7 + Bluetooth 5.x, M.2 2230 module',''],
+    ['Audio','Stereo speakers (2 × 2 W class) with a digital amplifier and a headphone jack','Software volume default 55%, cap 70%. Tune on the real hardware to a comfortable maximum (a target of roughly 70–75 dB at 50 cm; verify with a meter).'],
+    ['Cooling',P.thermal,''],
+    ['Security hardware',(i.fp?'Fingerprint reader; ':'')+'TPM 2.0'+(i.webcam?'; 1080p webcam with shutter':''),'Fingerprint templates stay in the sensor or TPM, not in plain files.']];
+  if(i.sd)r.parts.push(['Card reader','SD UHS-II reader','']);if(i.hdmi)r.parts.push(['Video out','HDMI 2.1 port (or DisplayPort over USB-C)','']);if(i.eth)r.parts.push(['Wired network','2.5 Gb Ethernet RJ-45','May need a thicker chassis or a dongle.']);
+  r.assembly=['Work on an anti-static mat and wear a wrist strap; disconnect power and keep the battery unplugged until the end.','Install the memory modules and press them in until the clips click.','Fit the NVMe SSD (and the second drive if specified) and secure each with its screw.','Fit the Wi-Fi and Bluetooth module and connect the two antenna leads.','Connect the display, keyboard, speaker, webcam and fingerprint cables, checking every latch.','Connect the battery last, close the chassis, and tighten screws evenly.','Plug in the USB stick that contains the system image, power on, and open the boot menu.','Run the installer; it creates the C:, D:, E: and F: layout from this specification and asks for the administrator password.','Enrol fingerprints, run Security Center and System Health, and take the first snapshot.'];
+  return r}
+function specHtml(i,r){
+  const P=PROFILES[i.profile],bar=(l,c)=>`<div style="width:${(r.layout[l]/r.total*100).toFixed(1)}%;background:${c}">${l}: ${r.layout[l]} GB</div>`,cols={C:'#4aa3ff',D:'#3fb950',E:'#f0883e',F:'#a371f7'};
+  return `<div class="spec"><h3>Summary</h3><p>${esc(P.name)} · ${i.size}-inch · ${i.ram} GB memory · ${r.ssd} GB SSD${r.hdd?' + '+r.hdd/1000+' TB second drive':''} · ${r.wh} Wh battery · ${r.charger} W charger · ${i.usbPorts} USB ports.</p>
+    <h3>Storage plan</h3><p>Needs are grown by 25% a year for ${i.years} year(s) (×${r.growth.toFixed(2)}), with 20% headroom on each drive and 15% kept free on each physical disk.</p>
+    <div class="layout">${['C','D','E','F'].map(l=>bar(l,cols[l])).join('')}</div>
+    <table><tr><th>Drive</th><th>Purpose</th><th>Size</th><th>Physical disk</th></tr>
+    <tr><td>C:</td><td>System and apps</td><td>${r.layout.C} GB</td><td>${r.place.C}</td></tr><tr><td>D:</td><td>Documents</td><td>${r.layout.D} GB</td><td>${r.place.D}</td></tr><tr><td>E:</td><td>Pictures, video, music</td><td>${r.layout.E} GB</td><td>${r.place.E}</td></tr><tr><td>F:</td><td>${i.backup?'Local backup and guest space':'Guest space and spare'}</td><td>${r.layout.F} GB</td><td>${r.place.F}</td></tr></table>
+    <p><b>Recommendation:</b> primary SSD ${r.ssd} GB${r.hdd?'; second drive '+r.hdd/1000+' TB':'; no second drive needed'}.</p>
+    <h3>Parts (class level)</h3><table><tr><th>Part</th><th>Specification</th><th>Note</th></tr>${r.parts.map(p=>`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`).join('')}</table>
+    <h3>Checks</h3>${r.checks.map(c=>`<div><b class="${c.st==='ok'?'ok':c.st==='warn'?'wn':'bd'}">${c.st==='ok'?'●':c.st==='warn'?'▲':'✖'} ${esc(c.t)}</b> — ${esc(c.d)}</div>`).join('')}
+    <h3>Software image</h3><p>TechWorld on a Linux base: accounts (admin, standard, guest), fingerprint login, firewall, antivirus, snapshots and rollback, USB manager, recorder, volume cap, web search with all major engines.</p>
+    <h3>Assembly checklist</h3><ol>${r.assembly.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>
+    <div class="note">The parts are classes, not product numbers. Replace each with a certified model before ordering. Battery, charger and thermal values are early estimates. Chip design is out of scope: this specification uses existing processors. A custom motherboard would need an engineering review and regulatory certification (for example BIS in India).</div></div>`}
+APPS.designer={title:'Computer Designer',icon:'chip',w:860,h:620,render(b,w){
+  const d=db.design&&db.design.inputs||{profile:'office',size:14,res:'fhd',panel:'ips',ram:16,docs:100,photos:150,videos:300,apps:120,years:3,backup:true,hours:8,usbPorts:6,fp:true,webcam:true,sd:false,hdmi:true,eth:false};
+  const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String(o[0])===String(v)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const num=(id,label,v,min,max,u)=>`<div class="fld"><label>${label}${u?' ('+u+')':''}</label><input id="${id}" type="number" min="${min}" max="${max}" value="${v}"></div>`;
+  b.innerHTML=`<div class="grid2">
+    <div class="fld"><label>Main use</label>${sel('profile',Object.keys(PROFILES).map(k=>[k,PROFILES[k].name]),d.profile)}</div>
+    <div class="fld"><label>Screen size (inches)</label>${sel('size',[[13.3,'13.3'],[14,'14'],[15.6,'15.6'],[16,'16']],d.size)}</div>
+    <div class="fld"><label>Resolution</label>${sel('res',[['fhd','FHD'],['qhd','QHD'],['4k','4K']],d.res)}</div>
+    <div class="fld"><label>Panel</label>${sel('panel',[['ips','IPS'],['oled','OLED']],d.panel)}</div>
+    <div class="fld"><label>Memory</label>${sel('ram',[[8,'8 GB'],[16,'16 GB'],[32,'32 GB'],[64,'64 GB']],d.ram)}</div>
+    ${num('hours','Battery target',d.hours,3,16,'hours')}${num('usbPorts','USB ports (minimum 6)',d.usbPorts,6,8)}
+    ${num('docs','Documents',d.docs,1,5000,'GB')}${num('photos','Photos',d.photos,0,20000,'GB')}${num('videos','Videos and music',d.videos,0,20000,'GB')}${num('apps','Software and games',d.apps,10,5000,'GB')}${num('years','Plan for (years)',d.years,1,6)}</div>
+    <div class="row" style="margin:10px 0"><label><input type="checkbox" id="backup"${d.backup?' checked':''}> Keep a local backup on F:</label><label><input type="checkbox" id="fp"${d.fp?' checked':''}> Fingerprint reader</label><label><input type="checkbox" id="webcam"${d.webcam?' checked':''}> Webcam</label><label><input type="checkbox" id="sd"${d.sd?' checked':''}> SD card reader</label><label><input type="checkbox" id="hdmi"${d.hdmi?' checked':''}> HDMI</label><label><input type="checkbox" id="eth"${d.eth?' checked':''}> Ethernet</label></div>
+    <div class="row"><button class="pri" id="gen">Generate specification</button></div><div id="out"></div>`;
+  function read(){const v=id=>$('#'+id).value,n=(id,lo,hi)=>Math.min(hi,Math.max(lo,parseFloat(v(id))||lo)),c=id=>$('#'+id).checked;
+    return {profile:v('profile'),size:parseFloat(v('size')),res:v('res'),panel:v('panel'),ram:parseInt(v('ram')),hours:n('hours',3,16),usbPorts:Math.round(n('usbPorts',6,8)),docs:n('docs',1,5000),photos:n('photos',0,20000),videos:n('videos',0,20000),apps:n('apps',10,5000),years:Math.round(n('years',1,6)),backup:c('backup'),fp:c('fp'),webcam:c('webcam'),sd:c('sd'),hdmi:c('hdmi'),eth:c('eth')}}
+  function gen(){const i=read(),r=compute(i);db.design={inputs:i};save();
+    $('#out').innerHTML=specHtml(i,r)+`<div class="row" style="margin:10px 0"><button id="dj">Download JSON</button><button id="dh">Download spec sheet (HTML)</button><button id="ap"${isAdmin()?'':' disabled'}>Apply drive layout to this shell</button></div>`;
+    $('#dj').onclick=()=>download('computer-spec.json',JSON.stringify({generated:new Date().toISOString(),inputs:i,result:{layout:r.layout,placement:r.place,primarySsdGB:r.ssd,secondDriveGB:r.hdd,batteryWh:r.wh,chargerW:r.charger,usbPlan:r.usbPlan,parts:r.parts,checks:r.checks,assembly:r.assembly}},null,2),'application/json');
+    $('#dh').onclick=()=>download('computer-spec.html','<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Computer specification</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#14202b}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ccd}.layout{display:flex;height:34px;border:1px solid #ccd}.layout div{display:flex;align-items:center;justify-content:center;font-size:12px;color:#04121f}.note{border-left:3px solid #d29922;padding:6px 10px;background:#fff6e0}.ok{color:#1a7f37}.wn{color:#9a6700}.bd{color:#cf222e}</style><h1>Computer specification</h1><p>'+esc(new Date().toLocaleString())+'</p>'+specHtml(i,r),'text/html');
+    $('#ap').onclick=()=>{for(const l of ['C','D','E','F'])db.drives[l].cap=r.layout[l];save();emit('drives');alertAdd('Drive layout applied','C: '+r.layout.C+' GB, D: '+r.layout.D+' GB, E: '+r.layout.E+' GB, F: '+r.layout.F+' GB','ok');runMonitor()}}
+  $('#gen').onclick=gen;if(db.design)gen()}};
+</script>
+</body>
+</html>
