@@ -31,6 +31,15 @@ svg.i{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke
 body.wp-night .wall{background:radial-gradient(ellipse at 25% 18%,#4a4fa8 0,transparent 48%),linear-gradient(135deg,#14173a,#05060f)}
 body.wp-forest .wall{background:radial-gradient(ellipse at 20% 15%,#7ddc9a 0,transparent 45%),linear-gradient(135deg,#0b6b4a,#06261c 75%)}
 .wmark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(46vmin,430px);height:min(46vmin,430px);opacity:.2;filter:drop-shadow(0 0 40px #5cc8ff99);pointer-events:none}
+#intro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:55;padding:16px}
+.icard{position:relative;background:color-mix(in srgb,var(--panel) 93%,transparent);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:14px;width:min(940px,100%);max-height:94vh;display:flex;flex-direction:column;color:var(--txt);box-shadow:0 20px 60px #0007}
+.icard>header{display:flex;gap:14px;align-items:center;padding:16px 22px 8px;flex-wrap:wrap}
+.icard>nav{padding:0 22px}.icard>nav .tabs{margin:0 0 4px;flex-wrap:wrap}
+.ibody{padding:10px 22px 14px;overflow:auto;flex:1;min-height:200px}
+.icard>footer{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:12px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.plats{display:flex;gap:8px;flex-wrap:wrap}.plats button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ibody ol{padding-left:20px}.ibody li{margin:6px 0}
 #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;overflow:auto;padding:20px}
 .lcard{position:relative;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:14px;padding:26px;width:min(580px,100%);color:var(--txt);box-shadow:0 20px 60px #0007}
 .tiles{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
@@ -81,7 +90,9 @@ body.wp-forest .wall{background:radial-gradient(ellipse at 20% 15%,#7ddc9a 0,tra
 
 
 #pop{position:fixed;right:8px;bottom:56px;width:300px;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;z-index:40;box-shadow:0 12px 40px #0009}
-#toasts{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:100;width:300px}
+#toasts{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:160;width:300px}
+#dim{position:fixed;inset:0;background:#000;pointer-events:none;z-index:150;opacity:0}
+#warm{position:fixed;inset:0;background:#ff9a2e;mix-blend-mode:multiply;pointer-events:none;z-index:151;opacity:0}
 .toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px #0008;color:var(--txt)}
 .toast.warn{border-left-color:var(--warn)}.toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}
 .toast div{color:var(--mut);font-size:13px}
@@ -113,6 +124,7 @@ video{max-width:100%;border-radius:10px;background:#000}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tw-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cc8ff"/><stop offset="1" stop-color="#1d5bff"/></linearGradient></defs></svg>
 <div id="boot"><div class="bl" id="bootlogo"></div><h1>TECHWORLD</h1><div class="pbar"><i></i></div><small id="bootmsg">Starting TechWorld…</small></div>
+<div id="intro" class="wall" hidden></div>
 <div id="login" class="wall" hidden></div>
 <div id="desk" class="wall" hidden>
   <div class="wmark" id="dmark"></div>
@@ -133,6 +145,7 @@ video{max-width:100%;border-radius:10px;background:#000}
   <div id="start" hidden></div>
   <div id="pop" hidden></div>
 </div>
+<div id="dim"></div><div id="warm"></div>
 <div id="toasts"></div>
 
 <script>
@@ -162,12 +175,25 @@ drive:'<rect x="3" y="8" width="18" height="8" rx="1.5"/><circle cx="17" cy="12"
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>',
 finger:'<path d="M6 9a6 6 0 0 1 12 0M4 13c0-1 0-2 .5-3M8 21c1-2 1-4 1-6a3 3 0 0 1 6 0c0 3 0 6-2 8M12 13v4M18 11c.5 2 .5 5-.5 8"/>',
 video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
-lock:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+lock:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+monitor:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>'
 };
 const logo=()=>'<svg viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="TechWorld logo"><circle cx="60" cy="60" r="52" fill="url(#tw-g)"/><ellipse cx="60" cy="60" rx="52" ry="19" transform="rotate(-24 60 60)" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/><path d="M33 42h54M60 42v42" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="33" cy="42" r="7" fill="#1d5bff" stroke="#fff" stroke-width="3"/><circle cx="87" cy="42" r="7" fill="#1d5bff" stroke="#fff" stroke-width="3"/><circle cx="60" cy="86" r="7" fill="#1d5bff" stroke="#fff" stroke-width="3"/></svg>';
 const ico=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 function toast(title,msg,kind){const t=document.createElement('div');t.className='toast '+(kind||'');t.innerHTML='<b>'+esc(title)+'</b><div>'+esc(msg||'')+'</div>';$('#toasts').appendChild(t);setTimeout(()=>t.remove(),5500)}
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ================= shared display maths and reference styles ================= */
+const RES=[['1366×768',1366,768],['1600×900',1600,900],['1920×1080',1920,1080],['1920×1200',1920,1200],['2240×1400',2240,1400],['2560×1440',2560,1440],['2560×1600',2560,1600],['2880×1800',2880,1800],['3024×1964',3024,1964],['3200×2000',3200,2000],['3456×2234',3456,2234],['3840×2160',3840,2160],['3840×2400',3840,2400],['5120×2880',5120,2880]];
+const LINKS=[['HDMI 2.0',14.4],['DisplayPort 1.2',17.28],['DisplayPort 1.4',25.92],['DisplayPort 2.1 UHBR10',38.8],['HDMI 2.1',42.67]];
+const EDPS=[['eDP HBR ×4',8.64],['eDP HBR2 ×4',17.28],['eDP HBR3 ×4',25.92]];
+const gbps=(w,h,hz,bpp)=>w*h*hz*bpp*1.06/1e9;
+const ppiClass=p=>p>=220?'HiDPI class':p>=150?'High density':'Standard density';
+const RESNAME={fhd:'1920×1200',qhd:'2560×1600',r14:'3024×1964',r16:'3456×2234','4k':'3840×2400'};
+const REFNAME={custom:'Custom',integrated:'Integrated style (Apple-style principles)',modular:'Modular style (Dell-style serviceability)'};
+const REFPRE={
+  integrated:{profile:'dev',size:14,res:'r14',panel:'miniled',hz:120,ram:16,hours:12,usbPorts:6,fp:true,webcam:true,sd:true,hdmi:true,eth:false,backup:true},
+  modular:{profile:'dev',size:14,res:'qhd',panel:'ips',hz:60,ram:16,hours:10,usbPorts:6,fp:true,webcam:true,sd:true,hdmi:true,eth:true,backup:true}};
 
 /* ================= database (browser storage in this prototype) ================= */
 const KEY='techworld.v1';
@@ -245,7 +271,8 @@ function showLogin(){
   L.innerHTML=`<div class="wmark">${logo()}</div><div class="lcard"><div class="row" style="gap:12px;margin-bottom:6px"><div style="width:46px;height:46px">${logo()}</div><div><h1 style="margin:0">TechWorld</h1><small>Choose how to sign in</small></div></div>
   <div class="tiles">${names.map(n=>`<button class="tile" data-u="${esc(n)}">${ico('user',28)}<b>${esc(n)}</b><small>${db.users[n].role==='admin'?'Administrator':'Standard user'}</small></button>`).join('')}
   <button class="tile" data-o="1">${ico('lock',28)}<b>Other user</b><small>username + password</small></button>
-  <button class="tile" data-g="1">${ico('user',28)}<b>Guest</b><small>no password</small></button></div><div id="lform"></div></div>`;
+  <button class="tile" data-g="1">${ico('user',28)}<b>Guest</b><small>no password</small></button></div><div id="lform"></div><div class="row" style="margin-top:12px;justify-content:space-between"><small>Platform: ${plat().name}</small><button id="lab">About TechWorld</button></div></div>`;
+  $('#lab').onclick=()=>{L.hidden=true;showIntro('login')};
   $$('.tile',L).forEach(t=>t.onclick=()=>{if(t.dataset.g)return start('Guest','guest');if(t.dataset.o)return otherForm();loginForm(t.dataset.u)})}
 function loginForm(n,mode){
   mode=mode||'password';const u=db.users[n],F=$('#lform');
@@ -284,7 +311,7 @@ function signOut(){
   for(const id of Object.keys(wins))closeWin(id);
   if(S&&S.role==='guest'){db.vfs.F.c.Guest={t:'d',c:{'Guest notes.txt':{t:'f',x:'Files saved here are erased when the guest signs out.\n'}}};save()}
   clearInterval(monitorTimer);$('#start').hidden=true;$('#pop').hidden=true;showLogin()}
-function applyTheme(){document.body.classList.toggle('light',db.settings.theme==='light');document.documentElement.style.setProperty('--acc',db.settings.accent||'#0067c0');['night','forest'].forEach(k=>document.body.classList.toggle('wp-'+k,db.settings.wallpaper===k))}
+function applyTheme(){document.body.classList.toggle('light',db.settings.theme==='light');document.documentElement.style.setProperty('--acc',db.settings.accent||'#0067c0');['night','forest'].forEach(k=>document.body.classList.toggle('wp-'+k,db.settings.wallpaper===k));applyDisplay()}
 
 /* ================= windows ================= */
 const APPS={};
@@ -323,7 +350,7 @@ function tabs(b,list,start){
 const isAdmin=()=>S&&S.role==='admin';
 
 /* ================= desktop, start menu, tray ================= */
-const ORDER=['files','search','designer','security','recorder','usb','health','settings'];
+const ORDER=['files','search','designer','board','display','security','recorder','usb','health','settings'];
 function renderDesk(){
   $('#dmark').innerHTML=logo();$('#startbtn').innerHTML='<span style="width:24px;height:24px;display:block">'+logo()+'</span>';
   $('#icons').innerHTML=ORDER.map(id=>`<button class="dico" data-a="${id}">${ico(APPS[id].icon,34)}<span>${esc(APPS[id].title)}</span></button>`).join('');
@@ -373,7 +400,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   ['usb','wifi','vol','bat','bell'].forEach(k=>$('#t-'+k).onclick=e=>{e.stopPropagation();pop(k)});
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#start,#startbtn'))$('#start').hidden=true;if(!e.target.closest('#pop,.tray'))$('#pop').hidden=true});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#start').hidden=true;$('#pop').hidden=true}});
-  showLogin()});
+  if(db.introSkip)showLogin();else showIntro('start')});
 
 /* ================= web search ================= */
 const ENGINES={google:['Google','https://www.google.com/search?q='],bing:['Bing','https://www.bing.com/search?q='],duck:['DuckDuckGo','https://duckduckgo.com/?q='],yahoo:['Yahoo','https://search.yahoo.com/search?p='],brave:['Brave Search','https://search.brave.com/search?q='],ecosia:['Ecosia','https://www.ecosia.org/search?q='],startpage:['Startpage','https://www.startpage.com/do/search?q=']};
@@ -383,7 +410,7 @@ function webSearch(q,eng){
   if(/^https?:\/\/\S+$/i.test(q))url=q;else if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)&&!/\s/.test(q))url='https://'+q;
   else{url=ENGINES[eng][1]+encodeURIComponent(q);db.searches=[q].concat(db.searches.filter(x=>x!==q)).slice(0,10);save()}
   window.open(url,'_blank','noopener')}
-APPS.search={title:'Web Search',icon:'search',w:620,h:420,render(b,w){
+APPS.search={title:'Web Search',icon:'search',w:620,h:420,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   const draw=()=>{b.innerHTML=`<h3>Search the web</h3><div class="row"><input id="q" style="flex:1;min-width:200px" placeholder="Type a search or a web address"><select id="e">${Object.keys(ENGINES).map(k=>`<option value="${k}"${k===db.settings.engine?' selected':''}>${ENGINES[k][0]}</option>`).join('')}</select><button class="pri" id="go">Search</button></div>
     <div class="row" style="margin-top:8px"><button id="all">Open in several engines</button><small>(your browser may ask to allow pop-ups)</small></div>
     <div class="note">Search engines do not allow their results to be embedded inside other pages, so results open in a normal browser tab. On the system image, a full browser (for example Firefox) is installed and every engine works the same way.</div>
@@ -395,7 +422,7 @@ APPS.search={title:'Web Search',icon:'search',w:620,h:420,render(b,w){
   draw()}};
 
 /* ================= files ================= */
-APPS.files={title:'Files',icon:'folder',w:800,h:540,multi:true,render(b,w){
+APPS.files={title:'Files',icon:'folder',w:800,h:540,multi:true,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   let drive=null,path=[],sel=null,edit=null;
   const visible=l=>S.role!=='guest'||l==='F';
   function draw(){
@@ -443,7 +470,7 @@ function usbAttach(arr,idx,name,real){
   if(spec.k==='hub')d.children=Array(4).fill(null);
   arr[idx]=d;toast('USB device connected',name+(d.letter?' mounted as '+d.letter+':':''),'ok');emit('usb');emit('drives')}
 function usbEject(arr,idx){const d=arr[idx];if(!d)return;(d.children||[]).forEach((c,i)=>c&&usbEject(d.children,i));if(d.letter)delete usbDrives[d.letter];arr[idx]=null;emit('usb');emit('drives')}
-APPS.usb={title:'USB Manager',icon:'usb',w:720,h:520,render(b,w){
+APPS.usb={title:'USB Manager',icon:'usb',w:720,h:520,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   function draw(){
     let html=`<p class="mut">The laptop has <b>6 USB ports</b>. Add a powered hub to extend; every hub adds 4 ports. Storage devices get a drive letter and appear in Files.</p>`;
     window.__slotMap=[];let n=0;
@@ -462,6 +489,109 @@ APPS.usb={title:'USB Manager',icon:'usb',w:720,h:520,render(b,w){
       try{const dev=await navigator.usb.requestDevice({filters:[]});const i=usb.ports.indexOf(null);if(i<0)return toast('No free port','Remove a device first.','warn');usbAttach(usb.ports,i,'Real device: '+(dev.productName||'USB device'),true)}catch(e){toast('No device selected',e.name,'warn')}}}
   w.on=t=>{if(t==='usb')draw()};draw()}};
 
+
+/* ================= platforms & introduction ================= */
+const PLAT={
+ linux:{name:'Linux',tag:'Full system',
+  whole:'TechWorld can be the whole system: the Linux image boots from a USB stick and this desktop is the only thing the user sees.',
+  how:['Quickest: double-click techworld.html (Firefox or Chromium). The desktop opens in the browser.','Recommended: in a terminal run <code>./run_techworld.sh</code>. It serves the page at 127.0.0.1:8080 (so camera, recording and USB permissions work) and opens it.','Whole system: the bootable image (Linux + this desktop in full-screen kiosk mode) is the next build step.'],
+  fw:'nftables',fwfile:'rules.nft',av:'ClamAV',fp:'fprintd with a supported sensor',wp:'Wine / Proton for many Windows programs'},
+ unix:{name:'Unix (BSD / macOS)',tag:'App on the host system',
+  whole:'On BSD or macOS, TechWorld runs as an application on top of the host. The host system stays in charge of the hardware and its own security.',
+  how:['Quickest: open techworld.html in a browser (Chromium, Firefox or Safari).','Recommended: in a terminal run <code>./run_techworld.sh</code> (needs python3 from your package manager).','There is no bootable TechWorld image for BSD or macOS.'],
+  fw:'pf',fwfile:'pf.conf',av:'ClamAV (from ports or Homebrew)',fp:'Touch ID could be used through the browser (WebAuthn); not built yet',wp:'Windows programs are not supported'},
+ windows:{name:'Windows',tag:'App on the host system',
+  whole:'On Windows, TechWorld runs as an application on top of Windows. Windows stays in charge of the hardware, drivers and its own security.',
+  how:['Quickest: double-click techworld.html (Edge or Chrome).','Recommended: double-click <code>run_techworld.bat</code> (needs Python from python.org). It serves the page at 127.0.0.1:8080 and opens it.','There is no bootable TechWorld image for Windows; Windows programs simply keep running on Windows.'],
+  fw:'Windows Defender Firewall (netsh)',fwfile:'techworld-firewall.bat',av:'Microsoft Defender',fp:'Windows Hello could be used through the browser (WebAuthn); not built yet',wp:'Native, because the host is Windows'}};
+function plat(){return PLAT[db.platform]||PLAT.linux}
+function pfRules(){
+  const q=r=>{const pr=r.port.replace(/\s/g,'');const ports=pr?` to any port { ${pr.split(',').join(', ')} }`:'';return `${r.act==='allow'?'pass':'block'} ${r.dir} quick proto ${r.proto}${ports}${r.act==='allow'?' keep state':''}  # ${r.name.replace(/[^\w ()-]/g,'')}`};
+  return `# Generated by TechWorld prototype for pf (OpenBSD, FreeBSD, macOS). Review before use.\n# Rules marked quick are matched in order; the first match wins.\nset skip on lo0\npass in quick inet proto icmp\n${db.fw.map(q).join('\n')}\nblock in all\npass out all keep state\n`}
+function netshRules(){
+  const q=r=>{const pr=r.port.replace(/\s/g,'');const nm=r.name.replace(/[^\w ()-]/g,'');const pt=pr?` ${r.dir==='in'?'localport':'remoteport'}=${pr}`:'';return `netsh advfirewall firewall add rule name="TechWorld: ${nm}" dir=${r.dir} action=${r.act==='allow'?'allow':'block'} protocol=${r.proto.toUpperCase()}${pt}`};
+  return `@echo off\r\nrem Generated by TechWorld prototype for Windows Defender Firewall. Run as Administrator. Review before use.\r\nrem In Windows a Block rule always wins over an Allow rule for the same traffic.\r\nnetsh advfirewall set allprofiles state on\r\nnetsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound\r\n${db.fw.map(q).join('\r\n')}\r\n`}
+function fwText(){const k=db.platform||'linux';return k==='windows'?netshRules():k==='unix'?pfRules():nftables()}
+function fwReal(){const k=db.platform||'linux';return k==='windows'?'Run the downloaded file as Administrator to apply the rules to Windows Defender Firewall.':k==='unix'?'Load the file with pfctl -f (on macOS or BSD) to apply it.':'Load the file with nft -f (on Linux, as root) to apply it.'}
+function introHtml(tab){
+  const P=plat();
+  const tabs=[['about','About'],['features','Features'],['use','How to use'],['uses','What it is for'],['plat','Platforms']];
+  const chips=Object.keys(PLAT).map(k=>`<button data-p="${k}" class="${(db.platform||'linux')===k?'on':''}">${PLAT[k].name}</button>`).join('');
+  let body='';
+  if(tab==='about')body=`<h3 style="margin-top:4px">What is TechWorld?</h3>
+   <p>TechWorld is a complete personal-computer package in three connected parts:</p>
+   <div class="fgrid"><div class="card"><b>1 · Design your computer</b><div>Tell it what you need (work, creative, gaming, battery life, storage, screen). It produces a parts list, a motherboard plan and an assembly guide you can take to a shop or build yourself.</div></div>
+   <div class="card"><b>2 · The TechWorld desktop</b><div>A familiar, Windows-style desktop with secure sign-in, files organised in drives C, D, E and F, a firewall and antivirus panel, a recorder, USB manager, self-repair checks and web search.</div></div>
+   <div class="card"><b>3 · The system underneath</b><div>On Linux the desktop runs as the system itself from a USB stick. On Windows and Unix it runs as an application on the host system.</div></div></div>
+   <div class="note" style="margin-top:12px"><b>Selected platform: ${P.name}.</b> ${P.whole}</div>
+   <div class="note"><b>Version 0.2 (prototype).</b> Everything you see works in this page, but some protection features are demonstrations: the firewall generates real rules, yet enforcing them needs the system image or a manual load; fingerprint and thumb sign-in are simulated. The Platforms tab lists exactly what is real on each system.</div>`;
+  else if(tab==='features')body=`<div class="fgrid">${[
+   ['Sign-in options','Administrator, username and password, guest (no password), fingerprint and thumb. The first person to start TechWorld creates the administrator; there is no default password.'],
+   ['Drives C, D, E, F','C holds the system, D documents, E media, F backup and guest files. The storage advisor suggests how large each drive should be and which hard drives to buy.'],
+   ['Security Center','A firewall with editable rules (exported for your platform), a virus scanner with quarantine, and real-time blocking of dangerous files.'],
+   ['Computer Designer','Pick a reference style (modular like Dell, integrated like Apple), screen, panel, battery and storage. Get a parts list, checks and exports.'],
+   ['Motherboard Designer','Space budget, PCIe lanes, SATA/NVMe and legacy ATA/PATA options through adapters, chassis thickness, display link bandwidth, a layer estimate and a block diagram.'],
+   ['Display &amp; Camera','14 resolutions with sharpness (ppi) and the link each needs; brightness and warm-tint control; camera preview and photo.'],
+   ['USB Manager','Six USB ports, extendable with 4-port hubs. USB sticks appear as drives G:, H: and so on. Real devices can be attached in Chromium-based browsers.'],
+   ['Recorder','Record the screen or the camera. A red indicator shows whenever recording is on.'],
+   ['System Health &amp; Repair','Checks every 30 seconds, raises alerts, repairs damaged system files from a protected copy and keeps restore snapshots.'],
+   ['Web Search','Google, Bing, DuckDuckGo, Yahoo, Brave, Ecosia and Startpage from one box.'],
+   ['Sound','Starts at a comfortable 55% and is capped at 70%: not too loud, not too faint. Only an administrator can raise the cap.'],
+   ['Look and feel','Light and dark themes, three wallpapers, accent colour, and the TechWorld logo on start-up and as the desktop background.']
+  ].map(f=>`<div class="card"><b>${f[0]}</b><div>${f[1]}</div></div>`).join('')}</div>`;
+  else if(tab==='use')body=`<ol>
+   <li><b>Choose your platform</b> above (Linux, Unix or Windows). It decides how the firewall rules are written and what the Platforms tab tells you to do.</li>
+   <li><b>Start TechWorld.</b> ${P.how.map(h=>'<div>• '+h+'</div>').join('')}</li>
+   <li><b>First start:</b> create the administrator account (name and a password of at least 8 characters). Keep the password safe; it cannot be recovered.</li>
+   <li><b>Sign in</b> with the administrator, another user, or as a Guest. Fingerprint and thumb can be enrolled in Settings → Accounts.</li>
+   <li><b>Use the Start menu</b> (the logo in the middle of the bottom bar) to open apps, or search by typing.</li>
+   <li><b>Plan a computer:</b> open Computer Designer, answer the questions, then open Motherboard Designer to see how it fits. Export the result as JSON or HTML to share with a supplier.</li>
+   <li><b>Stay protected:</b> open Security Center to review the firewall and run a scan; open System Health &amp; Repair to run checks and take a snapshot.</li>
+   <li><b>Sign out</b> when you are done. A guest session erases everything the guest saved.</li></ol>
+   <table><tr><th>Account</th><th>Can do</th><th>Cannot do</th></tr>
+   <tr><td>Administrator</td><td>Everything: accounts, firewall, system files, volume cap</td><td>Nothing is hidden</td></tr>
+   <tr><td>Standard user</td><td>Own files, designers, search, recorder</td><td>Change firewall, system files or other users</td></tr>
+   <tr><td>Guest</td><td>Browse, search, use the designers; save to F:\\Guest</td><td>Keep files after sign-out, change settings</td></tr></table>`;
+  else if(tab==='uses')body=`<div class="fgrid">${[
+   ['Build a custom laptop or desktop','Describe your needs and get a parts list, motherboard plan and step-by-step assembly guide to take to a shop or follow yourself.'],
+   ['Small office or startup','One standard, locked-down computer set-up for staff: separate accounts, a firewall, scheduled checks, and a guest account for visitors.'],
+   ['Shared and public computers','Libraries, labs, classrooms and reception desks: guests sign in with one click and leave no files behind.'],
+   ['Hardware planning and quoting','Compare reference styles and resolutions, check display bandwidth and battery limits (100 Wh airline rule) before ordering parts.'],
+   ['Learning','See how drives, ports, lanes, firewalls and permissions fit together by changing a setting and watching the result.'],
+   ['A base for your own product','Use the desktop as the interface for kiosks, point-of-sale or dashboards on a Linux machine.']
+  ].map(f=>`<div class="card"><b>${f[0]}</b><div>${f[1]}</div></div>`).join('')}</div>
+  <div class="note" style="margin-top:12px">TechWorld is not yet a certified replacement for Windows or a full Linux distribution. It is a design tool plus a secure desktop shell, and the bootable system is built on Linux.</div>`;
+  else body=`<p><b>${P.name}</b> · ${P.tag}</p><div class="note">${P.whole}</div>
+   <h3>How to run it on ${P.name}</h3>${P.how.map(h=>'<div>• '+h+'</div>').join('')}
+   <h3>Capabilities by platform</h3>
+   <table><tr><th>Capability</th><th>Linux</th><th>Unix (BSD / macOS)</th><th>Windows</th></tr>
+   <tr><td>Desktop, apps, designers, accounts, guest session</td><td class="ok">Works</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+   <tr><td>Firewall rules for this system</td><td class="ok">nftables text</td><td class="ok">pf.conf text</td><td class="ok">netsh script</td></tr>
+   <tr><td>Firewall enforced automatically</td><td class="wn">On the system image</td><td class="wn">Load manually</td><td class="wn">Run as Administrator</td></tr>
+   <tr><td>Antivirus engine</td><td class="wn">ClamAV, planned</td><td class="wn">ClamAV, planned</td><td class="wn">Uses Microsoft Defender</td></tr>
+   <tr><td>Real fingerprint sign-in</td><td class="wn">fprintd, planned</td><td class="wn">Touch ID via WebAuthn, planned</td><td class="wn">Windows Hello via WebAuthn, planned</td></tr>
+   <tr><td>Screen and camera recording</td><td class="ok">Works (browser permission)</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+   <tr><td>Real USB devices</td><td class="ok">Chromium (WebUSB)</td><td class="ok">Chromium</td><td class="ok">Chromium / Edge</td></tr>
+   <tr><td>Boots from USB as the whole system</td><td class="wn">Planned image</td><td class="bd">No</td><td class="bd">No</td></tr>
+   <tr><td>Windows programs (.exe)</td><td class="wn">Many via Wine / Proton</td><td class="bd">No</td><td class="ok">Native</td></tr></table>
+   <p><small>Antivirus and fingerprint rows say "planned" because the connection to the host system is not built yet. The panels in this version are working demonstrations.</small></p>`;
+  return {chips,tabs,body}}
+let introTab='about';
+function showIntro(mode){
+  const returnToLogin=mode==='login',fromDesk=mode==='desk';const I=document.querySelector('#intro');
+  if(!fromDesk){S=null;document.querySelector('#desk').hidden=true;document.querySelector('#start').hidden=true;document.querySelector('#login').hidden=true}
+  I.style.zIndex=fromDesk?300:'';I.hidden=false;
+  const draw=()=>{const h=introHtml(introTab);
+    I.innerHTML=`<div class="wmark">${logo()}</div><div class="icard"><header><div style="width:52px;height:52px">${logo()}</div><div style="flex:1;min-width:200px"><h1 style="margin:0">Welcome to TechWorld</h1><small>Design your computer. Run it securely. Version 0.2</small></div><div><small>Platform</small><div class="plats" id="plats">${h.chips}</div></div></header>
+     <nav><div class="tabs" id="itabs">${h.tabs.map(t=>`<button data-t="${t[0]}" class="${introTab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div></nav>
+     <div class="ibody">${h.body}</div>
+     <footer><label><input type="checkbox" id="iskip"${db.introSkip?' checked':''}> Do not show this introduction at start-up</label><button class="pri" id="icont">${fromDesk?'Close':returnToLogin?'Back to sign-in':'Continue to sign-in'}</button></footer></div>`;
+    I.querySelectorAll('#plats button').forEach(b=>b.onclick=()=>{db.platform=b.dataset.p;save();draw()});
+    I.querySelectorAll('#itabs button').forEach(b=>b.onclick=()=>{introTab=b.dataset.t;draw()});
+    I.querySelector('#iskip').onchange=e=>{db.introSkip=e.target.checked;save()};
+    I.querySelector('#icont').onclick=()=>{I.hidden=true;I.innerHTML='';if(!fromDesk)showLogin()}};
+  draw()}
+
 /* ================= security centre ================= */
 function nftables(){
   const ins=db.fw.filter(r=>r.dir==='in'),outs=db.fw.filter(r=>r.dir==='out');
@@ -471,22 +601,22 @@ function scanAll(drivesWanted){
   const res={files:0,threats:[],at:Date.now()},D=drives();
   for(const l of drivesWanted){if(!D[l])continue;walkFiles(D[l].root,[],(f,p)=>{res.files++;if(f.x){const h=avHit(f.x);if(h)res.threats.push({drive:l,path:p,sig:h})}})}
   return res}
-APPS.security={title:'Security Center',icon:'shield',w:780,h:560,render(b,w){
+APPS.security={title:'Security Center',icon:'shield',w:780,h:560,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   const T=tabs(b,[['Firewall',(c,rf)=>{
     const adm=isAdmin();
     c.innerHTML=`<div class="card"><div class="row"><b style="flex:1">Firewall</b><label><input type="checkbox" id="fwo"${db.settings.firewall?' checked':''}${adm?'':' disabled'}> Enabled</label></div><small>Default policy: block incoming, allow outgoing.</small></div>
       <h3>Rules</h3><table><tr><th>Name</th><th>Direction</th><th>Protocol</th><th>Port(s)</th><th>Action</th><th></th></tr>${db.fw.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${r.dir==='in'?'Incoming':'Outgoing'}</td><td>${esc(r.proto)}</td><td>${esc(r.port||'any')}</td><td class="${r.act==='allow'?'ok':'bd'}">${r.act==='allow'?'Allow':'Block'}</td><td>${adm?`<button data-d="${i}">Remove</button>`:''}</td></tr>`).join('')}</table>
       ${adm?`<div class="card" style="margin-top:10px"><div class="grid2"><div class="fld"><label>Name</label><input id="rn" maxlength="30"></div><div class="fld"><label>Direction</label><select id="rd"><option value="in">Incoming</option><option value="out">Outgoing</option></select></div><div class="fld"><label>Protocol</label><select id="rp"><option>tcp</option><option>udp</option></select></div><div class="fld"><label>Ports (comma separated, blank = any)</label><input id="rt" placeholder="8080,8443"></div><div class="fld"><label>Action</label><select id="ra"><option value="allow">Allow</option><option value="block">Block</option></select></div></div><p><button id="radd" class="pri">Add rule</button></p></div>`:'<small>Only an administrator can change rules.</small>'}
-      <div class="row" style="margin:10px 0"><button id="probe">Simulate an incoming probe</button><button id="nft">Show nftables version</button></div><div id="fwx"></div>
+      <div class="row" style="margin:10px 0"><button id="probe">Simulate an incoming probe</button><button id="nft">Show firewall rules for ${plat().name}</button></div><div id="fwx"></div>
       <h3>Log</h3><div id="fwl">${db.fwlog.length?db.fwlog.slice(0,8).map(x=>'<div><small>'+esc(x)+'</small></div>').join(''):'<small>No events.</small>'}</div>
-      <div class="note">Prototype: this panel edits a rule list and generates the real nftables ruleset text. Enforcement happens on the system image, where this text is loaded into the kernel firewall.</div>`;
+      <div class="note">Prototype: this panel edits a rule list and generates real ${plat().fw} rules for ${plat().name} (change the platform in Settings → About). ${fwReal()} Automatic enforcement needs the Linux system image.</div>`;
     if(adm){$('#fwo').onchange=e=>{db.settings.firewall=e.target.checked;save();if(!e.target.checked)alertAdd('Firewall turned off','Your computer is exposed on the network.','warn')};
       $$('[data-d]',c).forEach(x=>x.onclick=()=>{db.fw.splice(+x.dataset.d,1);save();rf()});
       $('#radd').onclick=()=>{const n=$('#rn').value.trim(),pt=$('#rt').value.replace(/\s/g,'');if(!n)return toast('Name needed','Give the rule a name.','warn');if(pt&&!/^\d{1,5}(,\d{1,5})*$/.test(pt))return toast('Ports not valid','Use numbers separated by commas.','warn');
         db.fw.push({name:n,dir:$('#rd').value,proto:$('#rp').value,port:pt,act:$('#ra').value});save();rf()}}
     $('#probe').onclick=()=>{const ports=[23,22,445,3389,8080],p=ports[Math.floor(Math.random()*ports.length)],blocked=db.settings.firewall;
       const entry=new Date().toLocaleTimeString()+'  '+(blocked?'BLOCKED':'ALLOWED (firewall off)')+'  incoming tcp port '+p+' from 203.0.113.'+(1+Math.floor(Math.random()*200));db.fwlog.unshift(entry);db.fwlog=db.fwlog.slice(0,30);save();rf()};
-    $('#nft').onclick=()=>{$('#fwx').innerHTML='<textarea class="code" readonly style="height:260px"></textarea><div class="row" style="margin-top:6px"><button id="nfd">Download rules.nft</button></div>';$('#fwx textarea').value=nftables();$('#nfd').onclick=()=>download('rules.nft',nftables())}
+    $('#nft').onclick=()=>{$('#fwx').innerHTML='<textarea class="code" readonly style="height:260px"></textarea><div class="row" style="margin-top:6px"><button id="nfd">Download '+plat().fwfile+'</button></div>';$('#fwx textarea').value=fwText();$('#nfd').onclick=()=>download(plat().fwfile,fwText())}
   }],['Antivirus',(c,rf)=>{
     const adm=isAdmin(),q=getNode(db.vfs.C,['Quarantine']);
     c.innerHTML=`<div class="card"><div class="row"><b style="flex:1">Real-time protection</b><label><input type="checkbox" id="avo"${db.settings.avRealtime?' checked':''}${adm?'':' disabled'}> Enabled</label></div><small>Blocks saving files that match a known signature.</small></div>
@@ -507,7 +637,7 @@ APPS.security={title:'Security Center',icon:'shield',w:780,h:560,render(b,w){
   w.on=t=>{if(t==='drives')T.refresh()}}};
 
 /* ================= recorder ================= */
-APPS.recorder={title:'Recorder',icon:'record',w:680,h:540,render(b,w){
+APPS.recorder={title:'Recorder',icon:'record',w:680,h:540,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   let stream=null,rec=null,chunks=[],mode='',items=[];
   function type(){const c=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];return window.MediaRecorder?c.find(t=>MediaRecorder.isTypeSupported(t))||'':null}
   function draw(status){
@@ -556,7 +686,7 @@ function runMonitor(){if(!S)return;const r=runChecks(),now=new Set();
   for(const k of Array.from(seen))if(!now.has(k))seen.delete(k);
   for(const id in wins)if(wins[id].app==='health'&&wins[id].on)wins[id].on('health')}
 function startMonitor(){clearInterval(monitorTimer);seen.clear();runMonitor();monitorTimer=setInterval(runMonitor,30000)}
-APPS.health={title:'System Health & Repair',icon:'wrench',w:780,h:580,render(b,w){
+APPS.health={title:'System Health & Repair',icon:'wrench',w:780,h:580,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   const T=tabs(b,[['Health',(c,rf)=>{const r=runChecks();
     c.innerHTML=`<p class="mut">The monitor checks every 30 seconds and raises an alert when something changes.</p><table><tr><th></th><th>Check</th><th>Result</th><th></th></tr>${r.map((x,i)=>`<tr><td class="${x.st==='ok'?'ok':x.st==='warn'?'wn':'bd'}">${x.st==='ok'?'●':x.st==='warn'?'▲':'✖'}</td><td>${esc(x.name)}</td><td>${esc(x.detail)}</td><td>${x.fix?`<button class="pri" data-f="${x.fix}">Repair</button>`:''}</td></tr>`).join('')}</table>
       <div class="row" style="margin-top:10px"><button id="rn">Run checks now</button></div>
@@ -573,7 +703,7 @@ APPS.health={title:'System Health & Repair',icon:'wrench',w:780,h:580,render(b,w
   w.on=t=>{if(t==='health'||t==='drives')T.refresh()}}};
 
 /* ================= settings ================= */
-APPS.settings={title:'Settings',icon:'gear',w:720,h:540,render(b,w){
+APPS.settings={title:'Settings',icon:'gear',w:720,h:540,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
   tabs(b,[['Sound',(c)=>{const adm=isAdmin();
     c.innerHTML=`<div class="card"><label>Volume: <b id="vl">${db.settings.volume}%</b></label><input id="v" type="range" min="0" max="${db.settings.cap}" value="${db.settings.volume}" style="width:100%"></div>
       <div class="card"><label>Maximum volume (cap): <b id="cl">${db.settings.cap}%</b></label><input id="cp" type="range" min="30" max="100" value="${db.settings.cap}" style="width:100%"${adm?'':' disabled'}><small>${adm?'Default is 70%. Raising it above 70% asks for confirmation.':'Only an administrator can change the cap.'}</small></div>
@@ -602,15 +732,18 @@ APPS.settings={title:'Settings',icon:'gear',w:720,h:540,render(b,w){
     $('#th').value=db.settings.theme;$('#ac').value=db.settings.accent;$('#wp').value=db.settings.wallpaper||'bloom';
     $('#wp').onchange=e=>{db.settings.wallpaper=e.target.value;save();applyTheme()};
     $('#th').onchange=e=>{db.settings.theme=e.target.value;save();applyTheme()};$('#ac').onchange=e=>{db.settings.accent=e.target.value;save();applyTheme()}
-  }],['About',(c)=>{c.innerHTML=`<h3>TechWorld prototype 0.1</h3><p><small>What is real in this prototype:</small></p>
+  }],['About',(c)=>{c.innerHTML=`<h3>TechWorld prototype 0.2</h3><div class="row" style="margin-bottom:8px"><b>Platform:</b><select id="pf">${Object.keys(PLAT).map(k=>`<option value="${k}"${(db.platform||'linux')===k?' selected':''}>${PLAT[k].name}</option>`).join('')}</select><button id="intr">Open the introduction</button></div><p><small>What is real in this prototype:</small></p>
     <table><tr><th>Area</th><th>Status</th></tr>
     <tr><td>Desktop, windows, icons, Files, drives C/D/E/F, accounts, passwords, guest session, drive-space advisor, volume cap, web search, configurator</td><td class="ok">Working in the page</td></tr>
     <tr><td>Screen and camera recording</td><td class="ok">Working (browser permission needed; may need http://localhost or https)</td></tr>
     <tr><td>Firewall, antivirus, fingerprint, USB ports, snapshots</td><td class="wn">Simulated here. The panels are real working designs; enforcement needs the Linux system image (nftables, ClamAV, fprintd, udev, Btrfs snapshots)</td></tr>
     <tr><td>Passwords</td><td class="wn">Salted SHA-256 in browser storage. Adequate for a demo, not for a real operating system (which uses PAM and a protected shadow file)</td></tr>
+    <tr><td>Display brightness and warm tint, camera preview and photo</td><td class="ok">Working (camera needs browser permission)</td></tr>
+    <tr><td>Motherboard Designer</td><td class="wn">A planning tool: areas, lanes, ports, power and display bandwidth. Not a circuit board layout</td></tr>
     <tr><td>Windows programs (.exe)</td><td class="wn">Not run natively. On the Linux image, Wine or Proton runs many but not all of them</td></tr>
     <tr><td>Chip-level design</td><td class="bd">Not part of this tool. See the Computer Designer notes</td></tr></table>
     <p><small>Data is stored only in this browser. Clearing site data resets everything.</small></p><p><button class="bad" id="rs"${isAdmin()?'':' disabled'}>Reset prototype (erase all data)</button></p>`;
+    $('#pf').onchange=e=>{db.platform=e.target.value;save();toast('Platform set',PLAT[db.platform].name,'ok')};$('#intr').onclick=()=>showIntro('desk');
     $('#rs').onclick=()=>{if(confirm('Erase all accounts, files and settings in this prototype?')){localStorage.removeItem(KEY);location.reload()}}}]])}};
 
 /* ================= computer designer ================= */
@@ -629,7 +762,7 @@ function compute(i){
   if(need<=2048)ssd=SSD.find(s=>s>=need);
   else{ssd=SSD.find(s=>s>=(L.C+L.D)/0.85)||4096;const hn=(L.E+L.F)/0.85;hdd=HDD.find(s=>s>=hn)||8000;over=hn>8000;place.E=place.F='Second drive'}
   r.layout=L;r.place=place;r.ssd=ssd;r.hdd=hdd;r.total=total;r.growth=g;
-  const res=i.res==='4k'?3:i.res==='qhd'?1:0,avg=P.w+(i.size-13.3)*0.8+res;
+  const res=({fhd:0,qhd:1,r14:2,r16:2.5,'4k':3})[i.res]||0,avg=P.w+(i.size-13.3)*0.8+res+(i.panel==='miniled'?1.5:0)+((i.hz||60)>60?1:0);
   const wh=ceilTo(avg*i.hours*1.15,5),peak=P.tdp+P.gpu+25+10,CH=[45,65,90,100,120,140,180,230,300],ch=CH.find(c=>c>=peak)||300;
   r.avgW=Math.round(avg*10)/10;r.wh=wh;r.charger=ch;r.peak=peak;
   const n=i.usbPorts,usbA=Math.ceil(n*2/3),usbC=Math.floor(n/3);
@@ -647,11 +780,16 @@ function compute(i){
   chk('ok','Wi-Fi and Bluetooth','Choose a module with in-kernel Linux drivers (for example Intel AX or BE series, or MediaTek MT79xx).');
   if(i.fp)chk('ok','Fingerprint reader','Choose a sensor listed as supported by libfprint; check its supported-devices list before buying.');
   chk('ok','Privacy','Camera shutter and hardware microphone switch recommended.');
+  const RM={fhd:[1920,1200],qhd:[2560,1600],r14:[3024,1964],r16:[3456,2234],'4k':[3840,2400]},rm=RM[i.res]||RM.fhd,pp=Math.hypot(rm[0],rm[1])/i.size,hz=i.hz||60,nd=gbps(rm[0],rm[1],hz,i.panel==='ips'?24:30),ed=EDPS.find(e=>e[1]>=nd);
+  chk(pp>=150?'ok':'warn','Display density',Math.round(pp)+' ppi ('+ppiClass(pp)+'). '+(pp>=220?'Sharp at 200% scaling.':pp>=150?'Good; 150% scaling suggested.':'Text will look soft; raise the resolution for a sharper image.'));
+  chk(ed?'ok':nd<=25.92*3?'warn':'bad','Panel connection',RESNAME[i.res]+' at '+hz+' Hz needs about '+nd.toFixed(1)+' Gbps. '+(ed?'Carried by '+ed[0]+' without compression.':nd<=25.92*3?'Needs eDP HBR3 with display stream compression (DSC).':'Exceeds eDP; lower the refresh rate or resolution.'));
+  if(i.ref==='integrated')chk('warn','Integrated style: no upgrades','Memory and storage are soldered. Choose capacities for the whole life of the laptop; use external drives for growth. Repair needs the maker\'s service.');
+  if(i.ref==='modular')chk('ok','Modular style: serviceable','Memory and storage can be replaced or added later, and the battery and ports can be repaired.');
   r.parts=[['Processor',P.cpu,'Pick a specific model from a certified list; confirm Linux driver support.'],
-    ['Memory',i.ram+' GB: two DDR5 SO-DIMM slots (upgradeable) or soldered LPDDR5X (thinner, not upgradeable)',''],
-    ['Primary drive',ssd+' GB NVMe SSD (M.2 2280)','Holds '+(hdd?'C: and D:':'C:, D:, E: and F:')+'.'],
-    ['Second drive',hdd?(hdd/1000)+' TB (second M.2 SSD, 2.5-inch HDD, or external USB)':'Not needed','Holds '+(hdd?'E: and F:.':'nothing; all drives fit on the primary SSD.')],
-    ['Display',i.size+'-inch '+(i.panel==='oled'?'OLED':'IPS')+' '+({fhd:'FHD (1920×1200)',qhd:'QHD (2560×1600)','4k':'4K (3840×2400)'})[i.res],'Matte option reduces glare.'],
+    ['Memory',i.ref==='integrated'?i.ram+' GB soldered LPDDR5X on or beside the processor (not upgradeable: choose enough now)':i.ref==='modular'?i.ram+' GB in two DDR5 SO-DIMM slots (upgradeable)':i.ram+' GB: two DDR5 SO-DIMM slots (upgradeable) or soldered LPDDR5X (thinner, not upgradeable)',''],
+    ['Primary drive',ssd+' GB '+(i.ref==='integrated'?'soldered flash storage (not upgradeable)':'NVMe SSD (M.2 2280)'),'Holds '+(hdd?'C: and D:':'C:, D:, E: and F:')+'.'],
+    ['Second drive',hdd?(hdd/1000)+' TB '+(i.ref==='integrated'?'external USB4 or USB drive (no internal slot in this style)':'(second M.2 SSD, 2.5-inch SATA drive, or external USB)'):'Not needed','Holds '+(hdd?'E: and F:.':'nothing; all drives fit on the primary SSD.')],
+    ['Display',i.size+'-inch '+({ips:'IPS',oled:'OLED',miniled:'Mini-LED'})[i.panel]+' '+RESNAME[i.res]+' at '+(i.hz||60)+' Hz',(i.ref==='integrated'?'Target about 250 ppi or more, wide colour (P3 class), factory colour calibration, 500+ nits typical. ':'')+'Matte option reduces glare.'],
     ['Battery','about '+wh+' Wh Li-ion/Li-polymer','Estimated average draw '+r.avgW+' W.'],
     ['Charger',ch+' W USB-C power delivery','Sized to the peak draw of about '+peak+' W.'],
     ['USB ports',r.usbPlan,'Per-port current limit and a software cap.'],
@@ -664,7 +802,7 @@ function compute(i){
   return r}
 function specHtml(i,r){
   const P=PROFILES[i.profile],bar=(l,c)=>`<div style="width:${(r.layout[l]/r.total*100).toFixed(1)}%;background:${c}">${l}: ${r.layout[l]} GB</div>`,cols={C:'#4aa3ff',D:'#3fb950',E:'#f0883e',F:'#a371f7'};
-  return `<div class="spec"><h3>Summary</h3><p>${esc(P.name)} · ${i.size}-inch · ${i.ram} GB memory · ${r.ssd} GB SSD${r.hdd?' + '+r.hdd/1000+' TB second drive':''} · ${r.wh} Wh battery · ${r.charger} W charger · ${i.usbPorts} USB ports.</p>
+  return `<div class="spec"><h3>Summary</h3><p>${esc(REFNAME[i.ref||'custom'])} · ${esc(P.name)} · ${i.size}-inch · ${i.ram} GB memory · ${r.ssd} GB SSD${r.hdd?' + '+r.hdd/1000+' TB second drive':''} · ${r.wh} Wh battery · ${r.charger} W charger · ${i.usbPorts} USB ports.</p>
     <h3>Storage plan</h3><p>Needs are grown by 25% a year for ${i.years} year(s) (×${r.growth.toFixed(2)}), with 20% headroom on each drive and 15% kept free on each physical disk.</p>
     <div class="layout">${['C','D','E','F'].map(l=>bar(l,cols[l])).join('')}</div>
     <table><tr><th>Drive</th><th>Purpose</th><th>Size</th><th>Physical disk</th></tr>
@@ -675,28 +813,200 @@ function specHtml(i,r){
     <h3>Software image</h3><p>TechWorld on a Linux base: accounts (admin, standard, guest), fingerprint login, firewall, antivirus, snapshots and rollback, USB manager, recorder, volume cap, web search with all major engines.</p>
     <h3>Assembly checklist</h3><ol>${r.assembly.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>
     <div class="note">The parts are classes, not product numbers. Replace each with a certified model before ordering. Battery, charger and thermal values are early estimates. Chip design is out of scope: this specification uses existing processors. A custom motherboard would need an engineering review and regulatory certification (for example BIS in India).</div></div>`}
-APPS.designer={title:'Computer Designer',icon:'chip',w:860,h:620,render(b,w){
-  const d=db.design&&db.design.inputs||{profile:'office',size:14,res:'fhd',panel:'ips',ram:16,docs:100,photos:150,videos:300,apps:120,years:3,backup:true,hours:8,usbPorts:6,fp:true,webcam:true,sd:false,hdmi:true,eth:false};
+APPS.designer={title:'Computer Designer',icon:'chip',w:860,h:620,render(b,w){const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
+  const d=db.design&&db.design.inputs||{ref:'custom',hz:60,profile:'office',size:14,res:'fhd',panel:'ips',ram:16,docs:100,photos:150,videos:300,apps:120,years:3,backup:true,hours:8,usbPorts:6,fp:true,webcam:true,sd:false,hdmi:true,eth:false};
   const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String(o[0])===String(v)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
   const num=(id,label,v,min,max,u)=>`<div class="fld"><label>${label}${u?' ('+u+')':''}</label><input id="${id}" type="number" min="${min}" max="${max}" value="${v}"></div>`;
   b.innerHTML=`<div class="grid2">
+    <div class="fld"><label>Reference style</label>${sel('ref',[['custom','Custom'],['modular','Modular (Dell-style serviceability)'],['integrated','Integrated (Apple-style principles)']],d.ref||'custom')}</div>
     <div class="fld"><label>Main use</label>${sel('profile',Object.keys(PROFILES).map(k=>[k,PROFILES[k].name]),d.profile)}</div>
     <div class="fld"><label>Screen size (inches)</label>${sel('size',[[13.3,'13.3'],[14,'14'],[15.6,'15.6'],[16,'16']],d.size)}</div>
-    <div class="fld"><label>Resolution</label>${sel('res',[['fhd','FHD'],['qhd','QHD'],['4k','4K']],d.res)}</div>
-    <div class="fld"><label>Panel</label>${sel('panel',[['ips','IPS'],['oled','OLED']],d.panel)}</div>
+    <div class="fld"><label>Resolution</label>${sel('res',[['fhd','1920×1200'],['qhd','2560×1600'],['r14','3024×1964 (14-inch high density)'],['r16','3456×2234 (16-inch high density)'],['4k','3840×2400 (4K)']],d.res)}</div>
+    <div class="fld"><label>Panel</label>${sel('panel',[['ips','IPS'],['oled','OLED'],['miniled','Mini-LED']],d.panel)}</div>
+    <div class="fld"><label>Refresh rate</label>${sel('hz',[[60,'60 Hz'],[90,'90 Hz'],[120,'120 Hz']],d.hz||60)}</div>
     <div class="fld"><label>Memory</label>${sel('ram',[[8,'8 GB'],[16,'16 GB'],[32,'32 GB'],[64,'64 GB']],d.ram)}</div>
     ${num('hours','Battery target',d.hours,3,16,'hours')}${num('usbPorts','USB ports (minimum 6)',d.usbPorts,6,8)}
     ${num('docs','Documents',d.docs,1,5000,'GB')}${num('photos','Photos',d.photos,0,20000,'GB')}${num('videos','Videos and music',d.videos,0,20000,'GB')}${num('apps','Software and games',d.apps,10,5000,'GB')}${num('years','Plan for (years)',d.years,1,6)}</div>
     <div class="row" style="margin:10px 0"><label><input type="checkbox" id="backup"${d.backup?' checked':''}> Keep a local backup on F:</label><label><input type="checkbox" id="fp"${d.fp?' checked':''}> Fingerprint reader</label><label><input type="checkbox" id="webcam"${d.webcam?' checked':''}> Webcam</label><label><input type="checkbox" id="sd"${d.sd?' checked':''}> SD card reader</label><label><input type="checkbox" id="hdmi"${d.hdmi?' checked':''}> HDMI</label><label><input type="checkbox" id="eth"${d.eth?' checked':''}> Ethernet</label></div>
     <div class="row"><button class="pri" id="gen">Generate specification</button></div><div id="out"></div>`;
   function read(){const v=id=>$('#'+id).value,n=(id,lo,hi)=>Math.min(hi,Math.max(lo,parseFloat(v(id))||lo)),c=id=>$('#'+id).checked;
-    return {profile:v('profile'),size:parseFloat(v('size')),res:v('res'),panel:v('panel'),ram:parseInt(v('ram')),hours:n('hours',3,16),usbPorts:Math.round(n('usbPorts',6,8)),docs:n('docs',1,5000),photos:n('photos',0,20000),videos:n('videos',0,20000),apps:n('apps',10,5000),years:Math.round(n('years',1,6)),backup:c('backup'),fp:c('fp'),webcam:c('webcam'),sd:c('sd'),hdmi:c('hdmi'),eth:c('eth')}}
+    return {ref:v('ref'),hz:parseInt(v('hz')),profile:v('profile'),size:parseFloat(v('size')),res:v('res'),panel:v('panel'),ram:parseInt(v('ram')),hours:n('hours',3,16),usbPorts:Math.round(n('usbPorts',6,8)),docs:n('docs',1,5000),photos:n('photos',0,20000),videos:n('videos',0,20000),apps:n('apps',10,5000),years:Math.round(n('years',1,6)),backup:c('backup'),fp:c('fp'),webcam:c('webcam'),sd:c('sd'),hdmi:c('hdmi'),eth:c('eth')}}
   function gen(){const i=read(),r=compute(i);db.design={inputs:i};save();
     $('#out').innerHTML=specHtml(i,r)+`<div class="row" style="margin:10px 0"><button id="dj">Download JSON</button><button id="dh">Download spec sheet (HTML)</button><button id="ap"${isAdmin()?'':' disabled'}>Apply drive layout to this shell</button></div>`;
     $('#dj').onclick=()=>download('computer-spec.json',JSON.stringify({generated:new Date().toISOString(),inputs:i,result:{layout:r.layout,placement:r.place,primarySsdGB:r.ssd,secondDriveGB:r.hdd,batteryWh:r.wh,chargerW:r.charger,usbPlan:r.usbPlan,parts:r.parts,checks:r.checks,assembly:r.assembly}},null,2),'application/json');
     $('#dh').onclick=()=>download('computer-spec.html','<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Computer specification</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#14202b}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ccd}.layout{display:flex;height:34px;border:1px solid #ccd}.layout div{display:flex;align-items:center;justify-content:center;font-size:12px;color:#04121f}.note{border-left:3px solid #d29922;padding:6px 10px;background:#fff6e0}.ok{color:#1a7f37}.wn{color:#9a6700}.bd{color:#cf222e}</style><h1>Computer specification</h1><p>'+esc(new Date().toLocaleString())+'</p>'+specHtml(i,r),'text/html');
     $('#ap').onclick=()=>{for(const l of ['C','D','E','F'])db.drives[l].cap=r.layout[l];save();emit('drives');alertAdd('Drive layout applied','C: '+r.layout.C+' GB, D: '+r.layout.D+' GB, E: '+r.layout.E+' GB, F: '+r.layout.F+' GB','ok');runMonitor()}}
+  $('#ref').onchange=()=>{const P=REFPRE[$('#ref').value];if(!P)return;Object.keys(P).forEach(k=>{const el=$('#'+k);if(!el)return;if(el.type==='checkbox')el.checked=!!P[k];else el.value=P[k]})};
   $('#gen').onclick=gen;if(db.design)gen()}};
+
+/* ================= display and camera (v0.2) ================= */
+function applyDisplay(){
+  const br=db.settings.bright==null?100:db.settings.bright,wm=db.settings.warm||0,d=$('#dim'),m=$('#warm');
+  if(d)d.style.opacity=String(Math.max(0,Math.min(0.8,1-br/100)));if(m)m.style.opacity=String(wm/100*0.35)}
+const mm=q=>{try{return window.matchMedia(q).matches}catch(e){return false}};
+APPS.display={title:'Display & Camera',icon:'monitor',w:880,h:640,render(b,w){
+  const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
+  let stream=null,camOn=false;
+  function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(camOn){camOn=false;recCount=Math.max(0,recCount-1);trayUpdate()}}
+  tabs(b,[['Display',(c,rf)=>{
+    stopCam();
+    const d=db.settings.disp||(db.settings.disp={diag:14,res:'3024×1964',hz:60,bpp:30,scale:200});
+    const rs=RES.find(r=>r[0]===d.res)||RES[8],pp=Math.hypot(rs[1],rs[2])/d.diag,need=gbps(rs[1],rs[2],d.hz,d.bpp),lk=LINKS.find(l=>l[1]>=need),ideal=pp>=200?200:pp>=150?150:100,dpr=window.devicePixelRatio||1;
+    c.innerHTML=`<div class="card"><b>This screen, as reported by your browser</b><br>${screen.width}×${screen.height} CSS pixels · pixel ratio ${dpr} · about ${Math.round(screen.width*dpr)}×${Math.round(screen.height*dpr)} physical pixels · wide colour (P3): <b>${mm('(color-gamut: p3)')?'yes':'not reported'}</b> · HDR: <b>${mm('(dynamic-range: high)')?'yes':'not reported'}</b></div>
+      <h3>Plan a panel</h3><div class="grid2">
+      <div class="fld"><label>Resolution</label><select id="dr">${RES.map(r=>`<option${r[0]===d.res?' selected':''}>${r[0]}</option>`).join('')}</select></div>
+      <div class="fld"><label>Screen size (inches)</label><input id="dd" type="number" min="7" max="40" step="0.1" value="${d.diag}"></div>
+      <div class="fld"><label>Refresh rate</label><select id="dh">${[60,90,120,144].map(v=>`<option value="${v}"${v===d.hz?' selected':''}>${v} Hz</option>`).join('')}</select></div>
+      <div class="fld"><label>Colour depth</label><select id="dq">${[[24,'8-bit'],[30,'10-bit']].map(v=>`<option value="${v[0]}"${v[0]===d.bpp?' selected':''}>${v[1]}</option>`).join('')}</select></div>
+      <div class="fld"><label>Interface scaling</label><select id="ds">${[100,125,150,175,200,300].map(v=>`<option value="${v}"${v===d.scale?' selected':''}>${v}%</option>`).join('')}</select></div></div>
+      <div class="card" style="margin-top:10px"><b>${esc(d.res)} on ${d.diag} inches: ${Math.round(pp)} ppi · ${ppiClass(pp)}</b><br>At ${d.scale}% scaling the interface works like a ${Math.round(rs[1]/d.scale*100)}×${Math.round(rs[2]/d.scale*100)} screen (suggested for this density: ${ideal}%).<br>It needs about ${need.toFixed(1)} Gbps at ${d.hz} Hz: ${lk?esc(lk[0])+' or faster carries it without compression.':(need<=42.67*3?'every link needs display stream compression (DSC).':'beyond current links; lower the refresh rate or resolution.')}</div>
+      <div class="grid2"><div class="card"><label>Brightness: <b id="bv">${db.settings.bright==null?100:db.settings.bright}%</b></label><input id="br" type="range" min="20" max="100" value="${db.settings.bright==null?100:db.settings.bright}" style="width:100%"></div>
+      <div class="card"><label>Warm tint (night comfort): <b id="wv">${db.settings.warm||0}%</b></label><input id="wm" type="range" min="0" max="100" value="${db.settings.warm||0}" style="width:100%"></div></div>
+      <small>Brightness and warm tint work on this screen now. Resolution, refresh rate and scaling here are for planning the panel; the real values come from the hardware and the system image.</small>
+      <h3>All resolutions at ${d.diag} inches, ${d.hz} Hz</h3><table><tr><th>Resolution</th><th>Pixels per inch</th><th>Class</th><th>Data rate</th><th>Lowest link that carries it</th></tr>${RES.map(r=>{const p=Math.hypot(r[1],r[2])/d.diag,n=gbps(r[1],r[2],d.hz,d.bpp),l=LINKS.find(x=>x[1]>=n);return `<tr><td>${r[0]}</td><td>${Math.round(p)}</td><td>${ppiClass(p)}</td><td>${n.toFixed(1)} Gbps</td><td>${l?esc(l[0]):(n<=42.67*3?'needs DSC':'not supported')}</td></tr>`}).join('')}</table>`;
+    const upd=()=>{d.res=$('#dr').value;d.diag=Math.min(40,Math.max(7,parseFloat($('#dd').value)||14));d.hz=+$('#dh').value;d.bpp=+$('#dq').value;d.scale=+$('#ds').value;save();rf()};
+    ['dr','dd','dh','dq','ds'].forEach(id=>$('#'+id).onchange=upd);
+    $('#br').oninput=e=>{db.settings.bright=+e.target.value;$('#bv').textContent=e.target.value+'%';applyDisplay();save()};
+    $('#wm').oninput=e=>{db.settings.warm=+e.target.value;$('#wv').textContent=e.target.value+'%';applyDisplay();save()};
+  }],['Camera',(c)=>{
+    stopCam();
+    c.innerHTML=`<div class="row"><label>Resolution <select id="cr"><option value="640x480">640×480</option><option value="1280x720">1280×720 (720p)</option><option value="1920x1080" selected>1920×1080 (1080p)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option></select></label><label>Frame rate <select id="cf"><option>30</option><option>60</option></select></label></div>
+      <div class="row" style="margin:8px 0"><button class="pri" id="cs">Start preview</button><button id="cp" disabled>Take photo</button><button id="cx" disabled>Stop</button></div><p id="cst" class="mut">Camera is off.</p><video id="cv" autoplay muted playsinline style="display:none"></video>
+      <div class="note">The page can ask the camera for a size and frame rate and shows what it really delivers. Image quality comes from the hardware: sensor size, lens and the image signal processor. In the build specification, choose a 1080p-class camera with good low-light performance rather than chasing megapixels. A red dot shows in the taskbar while the camera is on.</div>`;
+    const st=$('#cst'),v=$('#cv');
+    $('#cs').onclick=async()=>{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st.textContent='This browser cannot use a camera here.';return}
+      const wh=$('#cr').value.split('x').map(Number),F=+$('#cf').value;stopCam();
+      try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:wh[0]},height:{ideal:wh[1]},frameRate:{ideal:F}},audio:false})}catch(e){st.textContent='Camera not available or permission refused ('+e.name+').';return}
+      camOn=true;recCount++;trayUpdate();v.style.display='block';v.srcObject=stream;
+      const s=stream.getVideoTracks()[0].getSettings();
+      st.textContent='Delivering '+s.width+'×'+s.height+(s.frameRate?' at '+Math.round(s.frameRate)+' fps':'')+(s.width<wh[0]?'. This camera cannot supply the size you asked for.':'.');
+      $('#cp').disabled=false;$('#cx').disabled=false};
+    $('#cx').onclick=()=>{stopCam();v.style.display='none';st.textContent='Camera is off.';$('#cp').disabled=true;$('#cx').disabled=true};
+    $('#cp').onclick=()=>{if(!v.videoWidth)return;const cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext('2d').drawImage(v,0,0);
+      cv.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='photo-'+Date.now()+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)})};
+  }]]);
+  return stopCam}};
+
+/* ================= motherboard designer (v0.2) ================= */
+const CHASSIS={13.3:[304,212],14:[313,221],15.6:[358,235],16:[356,248]};
+const BCAT=[
+ {id:'nvme',t:'M.2 NVMe SSD slot (2280)',a:2000,l:4,s:0,w:6,max:3},
+ {id:'nvme30',t:'M.2 NVMe SSD slot (2230, compact)',a:700,l:4,s:0,w:5,max:2},
+ {id:'m2sata',t:'M.2 SATA SSD slot',a:2000,l:0,s:1,w:3,max:2},
+ {id:'sata25',t:'2.5-inch SATA bay (SSD or hard drive)',a:400,bay:1,l:0,s:1,w:3,max:2},
+ {id:'pata',t:'2.5-inch PATA/IDE bay (needs a SATA-to-PATA bridge chip)',a:700,bay:1,l:0,s:1,w:3,max:1,legacy:1},
+ {id:'nand',t:'Soldered flash storage',a:640,l:0,s:0,w:4,max:1},
+ {id:'sodimm',t:'DDR5 SO-DIMM memory slot',a:2100,l:0,s:0,w:2,max:2},
+ {id:'solmem',t:'Soldered LPDDR5X memory',a:700,l:0,s:0,w:2,max:1},
+ {id:'dgpu',t:'Discrete GPU and its memory',a:2500,l:8,s:0,w:50,max:1},
+ {id:'hdmi',t:'HDMI 2.1 port',a:400,l:0,s:0,w:0.5,max:1},
+ {id:'usba',t:'USB-A 3.2 port',a:350,l:0,s:0,w:4.5,max:6},
+ {id:'usbc',t:'USB-C 3.2 port (DisplayPort alt mode)',a:350,l:0,s:0,w:4.5,max:4},
+ {id:'usb4',t:'USB4 / Thunderbolt port (4 lanes per 2 ports)',a:600,l:0,s:0,w:4.5,max:4},
+ {id:'sd',t:'SD card reader',a:700,l:1,s:0,w:0.5,max:1},
+ {id:'rj45',t:'Ethernet RJ-45 (2.5 Gb)',a:600,l:1,s:0,w:1,max:1},
+ {id:'wifi',t:'Wi-Fi and Bluetooth module (M.2 2230)',a:700,l:1,s:0,w:1.5,max:1},
+ {id:'fp',t:'Fingerprint reader connector',a:60,l:0,s:0,w:0.1,max:1},
+ {id:'cam',t:'Camera module connector',a:80,l:0,s:0,w:0.5,max:1}];
+const BPRE={
+ modular:{ref:'modular',size:14,thick:19,lanes:20,sata:2,res:'2560×1600',hz:60,bpp:24,cnt:{nvme:2,sata25:1,sodimm:2,hdmi:1,usba:3,usbc:2,usb4:1,sd:1,rj45:1,wifi:1,fp:1,cam:1}},
+ integrated:{ref:'integrated',size:14,thick:15.5,lanes:16,sata:0,res:'3024×1964',hz:120,bpp:30,cnt:{nand:1,solmem:1,hdmi:1,usba:2,usbc:2,usb4:2,sd:1,wifi:1,fp:1,cam:1}}};
+function boardCompute(i){
+  const mod=i.ref!=='integrated',n=id=>i.cnt[id]||0,rows=[],checks=[],chk=(st,t,d)=>checks.push({st,t,d});
+  [['Processor and power delivery',mod?3200:2600],['Audio codec and amplifiers',300],['Embedded controller and firmware flash',150],['TPM security chip',30],['Display connector (eDP)',200],['Keyboard, trackpad and battery connectors',250],['USB-C power input and charging',500]].forEach(f=>rows.push({t:f[0],n:1,area:f[1],bay:0,lanes:0,sata:0,w:0}));
+  BCAT.forEach(c=>{const k=n(c.id);if(!k)return;rows.push({t:c.t,n:k,area:c.a*k,bay:c.bay?7020*k:0,lanes:c.id==='usb4'?Math.ceil(k/2)*4:c.l*k,sata:c.s*k,w:Math.round(c.w*k*10)/10,legacy:!!c.legacy})});
+  const sum=k=>rows.reduce((a,r)=>a+r[k],0),area=sum('area'),bay=sum('bay'),lanes=sum('lanes'),sataNeed=sum('sata'),watts=Math.round(sum('w')*10)/10;
+  const ch=CHASSIS[i.size]||CHASSIS[14],foot=ch[0]*ch[1],budget=Math.round(foot*(mod?0.40:0.30)),util=area/budget*100;
+  const usbN=n('usba')+n('usbc')+n('usb4'),memN=n('sodimm')+n('solmem'),stoN=n('nvme')+n('nvme30')+n('m2sata')+n('sata25')+n('nand');
+  const rs=RES.find(r=>r[0]===i.res)||RES[3],need=gbps(rs[1],rs[2],i.hz,i.bpp),edp=EDPS.find(e=>e[1]>=need);
+  chk(memN?'ok':'bad','Memory',memN?'Memory is provided.':'No memory selected.');
+  chk(stoN?'ok':'bad','Storage',stoN?'At least one storage device is provided.':'No storage selected.');
+  chk(util>100?'bad':util>85?'warn':'ok','Board area',Math.round(area).toLocaleString()+' mm² of about '+budget.toLocaleString()+' mm² ('+Math.round(util)+'%). '+(util>100?'Does not fit: remove items or use a larger chassis.':util>85?'Very tight; routing and cooling will suffer.':'Fits with room for routing.'));
+  chk(lanes>i.lanes?'bad':'ok','PCIe lanes',lanes+' lanes needed of '+i.lanes+' available (enter the real number from the processor datasheet).');
+  chk(sataNeed>i.sata?'bad':'ok','SATA ports',sataNeed+' needed, '+i.sata+' provided by the platform.'+(sataNeed>i.sata?' Remove those slots or read SATA and PATA drives through a USB adapter.':''));
+  chk(usbN>=6?'ok':'warn','USB ports',usbN+' ports selected; the target is at least 6.');
+  if(n('pata'))chk('warn','PATA is legacy','No current chipset provides PATA. It needs a bridge chip fed from a SATA port, a 44-pin connector and a 2.5-inch bay. PATA tops out at 133 MB/s, against about 600 MB/s for SATA III. A USB adapter is the better way to read old drives.');
+  if(bay&&i.thick<19)chk('warn','Chassis may be too thin for a drive bay','A 2.5-inch bay usually needs about 19 mm of chassis or more (estimate); this one is '+i.thick+' mm.');
+  if(n('sodimm')&&i.thick<12)chk('warn','Chassis may be too thin for SO-DIMM slots','Slots plus modules need about 12 mm or more (estimate).');
+  chk(edp?'ok':need<=25.92*3?'warn':'bad','Built-in panel link',i.res+' at '+i.hz+' Hz needs about '+need.toFixed(1)+' Gbps. '+(edp?'Carried by '+edp[0]+' without compression.':need<=25.92*3?'Needs eDP HBR3 with display stream compression (DSC).':'Exceeds eDP; lower the refresh rate or resolution.'));
+  chk('ok','Peripheral power','About '+watts+' W if every selected device runs at once (USB ports counted at 4.5 W each). Real use is lower.');
+  chk('ok','Shared lanes','On some chipsets an M.2 slot shares lanes with a SATA port or another slot. Check the processor block diagram before fixing the slot layout.');
+  if(!mod)chk('warn','Integrated style: no upgrades','Memory and storage are soldered. Choose capacities for the whole life of the laptop and use external drives for growth.');
+  const links=[];if(n('hdmi'))links.push(['HDMI 2.1',42.67]);if(n('usbc'))links.push(['USB-C DP 1.4',25.92]);if(n('usb4'))links.push(['USB4 DP',25.92]);links.sort((a,b)=>a[1]-b[1]);
+  const matrix=RES.map(r=>[60,120].map(hz=>{const nd=gbps(r[1],r[2],hz,24),l=links.find(x=>x[1]>=nd);return {nd,txt:l?l[0]:(links.length&&links[links.length-1][1]*3>=nd?'with DSC':'not supported')}}));
+  const tips=[];
+  if(n('nvme')&&mod)tips.push(['Use compact 2230 modules instead of 2280 in each slot','saves 1,300 mm² per slot']);
+  if(n('pata'))tips.push(['Drop the onboard PATA bay and use a USB-to-IDE adapter when an old drive must be read','saves 700 mm² of board and 7,020 mm² of chassis']);
+  if(n('sata25'))tips.push(['A 2.5-inch SATA bay costs little board area but 7,020 mm² of chassis; a second M.2 slot costs about 2,000 mm² of board and no bay','trade board area against chassis space']);
+  if(n('rj45'))tips.push(['Move Ethernet to a USB-C adapter','saves 600 mm² and some thickness']);
+  if(n('sodimm')>=2&&mod)tips.push(['Solder the memory instead of two SO-DIMM slots','saves about 3,500 mm² but removes upgrades']);
+  if(n('sd'))tips.push(['Drop the SD reader if it is not needed','saves 700 mm²']);
+  tips.push(['Place small parts on both sides of the board','raises usable area; adds assembly cost']);
+  const layers=Math.min(12,8+(util>70?2:0)+(n('usb4')?2:0)+(mod?0:2));
+  return {rows,area,bay,lanes,sataNeed,watts,budget,util,usbN,rs,need,edp,matrix,links,checks,tips,layers,chassis:ch,n}}
+function boardSvg(i,r,sa){
+  const C=sa?{p:'#ffffff',p2:'#f3f3f3',l:'#c8c8c8',t:'#1b1b1b',m:'#605e5c',a:'#0067c0'}:{p:'var(--panel)',p2:'var(--panel2)',l:'var(--line)',t:'var(--txt)',m:'var(--mut)',a:'var(--acc)'};
+  const n=r.n,G=[],nv=4*(n('nvme')+n('nvme30'));
+  const mem=[];if(n('sodimm'))mem.push(n('sodimm')+' × DDR5 SO-DIMM');if(n('solmem'))mem.push('Soldered LPDDR5X');
+  if(mem.length)G.push({s:'L',t:'Memory',l:mem,bus:n('solmem')?'LPDDR5X':'DDR5'});
+  const sto=[];[['nvme','M.2 NVMe 2280'],['nvme30','M.2 NVMe 2230'],['m2sata','M.2 SATA'],['sata25','2.5-inch SATA bay'],['pata','PATA bay + bridge'],['nand','Soldered flash']].forEach(x=>{if(n(x[0]))sto.push(n(x[0])+' × '+x[1])});
+  if(sto.length){const bp=[];if(nv)bp.push('PCIe ×'+nv);if(r.sataNeed)bp.push('SATA ×'+r.sataNeed);if(n('nand'))bp.push('flash');G.push({s:'L',t:'Storage',l:sto,bus:bp.join(' · ')||'internal'})}
+  if(n('dgpu'))G.push({s:'L',t:'Graphics',l:['Discrete GPU + memory'],bus:'PCIe ×8'});
+  const dsp=['Panel '+r.rs[0]+' @ '+(i.hz)+' Hz'];if(n('hdmi'))dsp.push('HDMI 2.1 port');G.push({s:'R',t:'Display',l:dsp,bus:r.edp?r.edp[0]:'eDP + DSC'});
+  const us=[];[['usba','USB-A 3.2'],['usbc','USB-C 3.2'],['usb4','USB4 / Thunderbolt']].forEach(x=>{if(n(x[0]))us.push(n(x[0])+' × '+x[1])});if(us.length)G.push({s:'R',t:'USB ports ('+r.usbN+')',l:us,bus:'USB 3.2 / USB4'});
+  const nw=[];if(n('wifi'))nw.push('Wi-Fi + Bluetooth');if(n('rj45'))nw.push('Ethernet 2.5 Gb');if(n('sd'))nw.push('SD card reader');if(nw.length)G.push({s:'R',t:'Network and cards',l:nw,bus:'PCIe ×1 each'});
+  const pf=['TPM','Embedded controller','Audio codec'];if(n('fp'))pf.push('Fingerprint reader');if(n('cam'))pf.push('Camera');G.push({s:'R',t:'Platform',l:pf,bus:'SPI · I²C · USB · I²S'});
+  const W=900,bw=235,lh=16,pad=30,gap=14;let yL=10,yR=10;
+  G.forEach(g=>{g.h=pad+lh*g.l.length;if(g.s==='L'){g.x=10;g.y=yL;yL+=g.h+gap}else{g.x=W-10-bw;g.y=yR;yR+=g.h+gap}});
+  const H=Math.max(yL,yR,220),cx=W/2,cy=H/2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;background:${C.p2};border:1px solid ${C.l};border-radius:10px" role="img" aria-label="Block diagram of the motherboard">`;
+  G.forEach(g=>{const ex=g.s==='L'?g.x+bw:g.x,ey=g.y+g.h/2,sx=g.s==='L'?cx-80:cx+80;
+    s+=`<line x1="${sx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="${C.m}" stroke-width="1.5"/>`;
+    s+=`<text x="${(sx+ex)/2}" y="${(cy+ey)/2-5}" text-anchor="middle" font-size="11" fill="${C.t}" stroke="${C.p2}" stroke-width="4" paint-order="stroke" font-family="system-ui,sans-serif">${esc(g.bus)}</text>`});
+  s+=`<rect x="${cx-80}" y="${cy-45}" width="160" height="90" rx="10" fill="${C.a}"/><text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="15" font-weight="600" fill="#fff" font-family="system-ui,sans-serif">Processor</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="12" fill="#fff" font-family="system-ui,sans-serif">${i.ref==='integrated'?'SoC (memory on package)':'CPU + chipset'}</text>`;
+  G.forEach(g=>{s+=`<rect x="${g.x}" y="${g.y}" width="${bw}" height="${g.h}" rx="8" fill="${C.p}" stroke="${C.l}"/><text x="${g.x+10}" y="${g.y+19}" font-size="13" font-weight="600" fill="${C.t}" font-family="system-ui,sans-serif">${esc(g.t)}</text>`;
+    g.l.forEach((ln,k)=>{s+=`<text x="${g.x+10}" y="${g.y+pad+12+k*lh-4}" font-size="12" fill="${C.m}" font-family="system-ui,sans-serif">${esc(ln)}</text>`})});
+  return s+'</svg>'}
+function boardHtml(i,r,sa){
+  const bar=Math.min(100,r.util),ic=s=>s==='ok'?'●':s==='warn'?'▲':'✖',cl=s=>s==='ok'?'ok':s==='warn'?'wn':'bd';
+  return `<div class="spec"><h3>Summary</h3><p>${esc(REFNAME[i.ref]||'Custom')} · ${i.size}-inch, ${i.thick} mm chassis · board budget about ${r.budget.toLocaleString()} mm² (chassis footprint ${r.chassis[0]}×${r.chassis[1]} mm) · estimated ${r.layers}-layer board${r.layers>10?' (high-density interconnect)':''}.</p>
+  <div class="bar"><i style="width:${bar}%" class="${r.util>100?'bad':r.util>85?'warn':''}"></i></div><small>${Math.round(r.area).toLocaleString()} mm² used (${Math.round(r.util)}%) · chassis bays ${r.bay.toLocaleString()} mm²</small>
+  <h3>Interfaces and slots</h3><table><tr><th>Item</th><th>Qty</th><th>Board area (mm²)</th><th>Chassis bay (mm²)</th><th>PCIe lanes</th><th>SATA</th><th>Power (W)</th></tr>${r.rows.map(x=>`<tr><td>${esc(x.t)}${x.legacy?' <span class="tag">legacy</span>':''}</td><td>${x.n}</td><td>${x.area.toLocaleString()}</td><td>${x.bay?x.bay.toLocaleString():''}</td><td>${x.lanes||''}</td><td>${x.sata||''}</td><td>${x.w||''}</td></tr>`).join('')}<tr><th>Total</th><th></th><th>${Math.round(r.area).toLocaleString()}</th><th>${r.bay.toLocaleString()}</th><th>${r.lanes}</th><th>${r.sataNeed}</th><th>${r.watts}</th></tr></table>
+  <h3>Checks</h3>${r.checks.map(c=>`<div><b class="${cl(c.st)}">${ic(c.st)} ${esc(c.t)}</b> — ${esc(c.d)}</div>`).join('')}
+  <h3>Block diagram</h3>${boardSvg(i,r,sa)}
+  <h3>Space-saving options</h3><ul>${r.tips.map(t=>`<li>${esc(t[0])} — <small>${esc(t[1])}</small></li>`).join('')}</ul>
+  <h3>Screen resolutions the ports can drive (8-bit colour)</h3><table><tr><th>Resolution</th><th>60 Hz</th><th>120 Hz</th></tr>${RES.map((x,k)=>`<tr><td>${x[0]}</td>${r.matrix[k].map(m=>`<td>${m.nd.toFixed(1)} Gbps · ${esc(m.txt)}</td>`).join('')}</tr>`).join('')}</table>
+  <div class="note">This is an architecture and space plan, not a circuit board layout or manufacturing files. Areas, lane counts and chassis sizes are early estimates. Apple's own logic boards are proprietary designs built on Apple silicon and cannot be copied; the integrated style follows the same principles (soldered memory and storage, short traces, more room for battery). The next steps are to choose a real processor, take its datasheet limits, then draw the schematic and layout in an EDA tool such as KiCad, simulate signal integrity, and certify the product.</div></div>`}
+APPS.board={title:'Motherboard Designer',icon:'chip',w:940,h:690,render(b,w){
+  const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
+  let st=JSON.parse(JSON.stringify(db.board||BPRE.modular));
+  const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(v)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  function read(){const g=id=>$('#'+id).value,num=(id,lo,hi)=>Math.min(hi,Math.max(lo,parseFloat(g(id))||lo));
+    const o={ref:g('bref'),size:parseFloat(g('bsz')),thick:num('bth',6,35),lanes:Math.round(num('bln',0,64)),sata:Math.round(num('bsa',0,6)),res:g('brs'),hz:parseInt(g('bhz')),bpp:parseInt(g('bbp')),cnt:{}};
+    BCAT.forEach(c=>{const el=$('[data-c="'+c.id+'"]');o.cnt[c.id]=Math.min(c.max,Math.max(0,parseInt(el.value)||0))});return o}
+  function gen(){
+    const i=read(),r=boardCompute(i);db.board=i;save();
+    $('#bout').innerHTML=boardHtml(i,r,false)+`<div class="row" style="margin:10px 0"><button id="bj">Download JSON</button><button id="bc">Download interface table (CSV)</button><button id="bh">Download spec sheet (HTML)</button></div>`;
+    $('#bj').onclick=()=>download('motherboard-plan.json',JSON.stringify({generated:new Date().toISOString(),inputs:i,result:{areaMm2:Math.round(r.area),budgetMm2:r.budget,lanes:r.lanes,sataNeeded:r.sataNeed,layers:r.layers,rows:r.rows,checks:r.checks,suggestions:r.tips}},null,2),'application/json');
+    $('#bc').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"';download('motherboard-interfaces.csv',['Item,Qty,Board area mm2,Chassis bay mm2,PCIe lanes,SATA ports,Power W'].concat(r.rows.map(x=>[q(x.t),x.n,x.area,x.bay,x.lanes,x.sata,x.w].join(','))).join('\n'),'text/csv')};
+    $('#bh').onclick=()=>download('motherboard-plan.html','<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Motherboard plan</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1b1b1b}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #ccd}.bar{height:8px;background:#eee;border:1px solid #ccc;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#0067c0}.bar i.warn{background:#d29922}.bar i.bad{background:#cf222e}.note{border-left:3px solid #d29922;padding:6px 10px;background:#fff6e0}.ok{color:#1a7f37}.wn{color:#9a6700}.bd{color:#cf222e}.tag{font-size:11px;border:1px solid #ccc;border-radius:6px;padding:0 5px}</style><h1>Motherboard plan</h1><p>'+esc(new Date().toLocaleString())+'</p>'+boardHtml(i,r,true),'text/html')}
+  function draw(){
+    b.innerHTML=`<div class="note">Planning tool: it adds up board area, PCIe lanes, SATA ports, power and display bandwidth for the interfaces you choose, and draws a block diagram. It does not produce a circuit board layout.</div>
+      <div class="grid2">
+      <div class="fld"><label>Reference style</label>${sel('bref',[['custom','Custom'],['modular','Modular (Dell-style serviceability)'],['integrated','Integrated (Apple-style principles)']],st.ref)}</div>
+      <div class="fld"><label>Screen size (inches)</label>${sel('bsz',[[13.3,'13.3'],[14,'14'],[15.6,'15.6'],[16,'16']],st.size)}</div>
+      <div class="fld"><label>Chassis thickness (mm)</label><input id="bth" type="number" min="6" max="35" step="0.5" value="${st.thick}"></div>
+      <div class="fld"><label>PCIe lanes the processor offers</label><input id="bln" type="number" min="0" max="64" value="${st.lanes}"></div>
+      <div class="fld"><label>SATA ports the platform offers</label><input id="bsa" type="number" min="0" max="6" value="${st.sata}"></div>
+      <div class="fld"><label>Built-in panel resolution</label>${sel('brs',RES.map(r=>[r[0],r[0]]),st.res)}</div>
+      <div class="fld"><label>Refresh rate</label>${sel('bhz',[[60,'60 Hz'],[90,'90 Hz'],[120,'120 Hz'],[144,'144 Hz']],st.hz)}</div>
+      <div class="fld"><label>Colour depth</label>${sel('bbp',[[24,'8-bit'],[30,'10-bit']],st.bpp)}</div></div>
+      <h3>Interfaces and slots</h3><div class="grid2">${BCAT.map(c=>`<div class="fld"><label>${esc(c.t)}${c.legacy?' <span class="tag">legacy</span>':''}</label><input type="number" min="0" max="${c.max}" data-c="${c.id}" value="${st.cnt[c.id]||0}"></div>`).join('')}</div>
+      <div class="row" style="margin:10px 0"><button class="pri" id="bgen">Generate board plan</button></div><div id="bout"></div>`;
+    $('#bref').onchange=()=>{const v=$('#bref').value;if(BPRE[v])st=JSON.parse(JSON.stringify(BPRE[v]));else{st=read();st.ref='custom'}draw()};
+    $('#bgen').onclick=gen;gen()}
+  draw()}};
 </script>
 </body>
 </html>
