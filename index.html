@@ -1188,6 +1188,46 @@ ${v.server?'vpn.techworld.com.    A    &lt;VPS IP&gt;   (matches your VPN endpoi
 }};
 if(!ORDER.includes('studio'))ORDER.push('studio');
 })();
+<script>
+/* ================= TechWorld animated watermark (additive) ================= */
+(function(){
+const st=document.createElement('style');
+st.textContent=`
+#twmark{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.tw-intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;animation:twFade 4.2s ease forwards}
+@keyframes twFade{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.tw-lg{width:min(22vmin,150px);height:min(22vmin,150px);filter:drop-shadow(0 0 30px #5cc8ffaa);animation:twPop 1.2s ease-out both,twFloat 4s ease-in-out 1.2s infinite}
+@keyframes twPop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes twFloat{50%{transform:translateY(-8px)}}
+.tw-word{display:flex;font-size:clamp(40px,9vw,96px);font-weight:300;letter-spacing:.12em;color:#fff;text-shadow:0 0 30px #5cc8ff88}
+.tw-word span{display:inline-block;opacity:0;animation:twLetter .8s ease-out forwards}
+@keyframes twLetter{from{opacity:0;transform:translateY(24px) scale(.8);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+.tw-sub{color:#cfe3ff;letter-spacing:.06em;opacity:0;animation:twIn 1s 1.6s ease forwards}
+@keyframes twIn{to{opacity:1}}
+.tw-corner{position:absolute;right:22px;bottom:64px;text-align:right;opacity:0;animation:twIn 1.2s 3.4s ease forwards}
+.tw-corner span{display:block;font-size:30px;font-weight:600;letter-spacing:.08em;
+ background:linear-gradient(100deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.28) 40%,rgba(92,200,255,.95) 50%,rgba(255,255,255,.28) 60%,rgba(255,255,255,.28) 100%);
+ background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:twShimmer 5s linear infinite}
+.tw-corner small{color:#fff;opacity:.3;font-size:12px;letter-spacing:.2em}
+@keyframes twShimmer{from{background-position:150% 0}to{background-position:-50% 0}}
+@media(prefers-reduced-motion:reduce){.tw-intro{display:none}.tw-corner{opacity:1;animation:none}.tw-corner span{animation:none;color:rgba(255,255,255,.4)}}
+`;
+document.head.appendChild(st);
+
+function twMark(){
+  const d=document.getElementById('desk');if(!d)return;
+  const old=document.getElementById('twmark');if(old)old.remove();
+  const el=document.createElement('div');el.id='twmark';
+  el.innerHTML='<div class="tw-intro"><div class="tw-lg">'+logo()+'</div>'+
+    '<div class="tw-word">'+Array.from('TechWorld').map((ch,i)=>'<span style="animation-delay:'+(0.35+i*0.09).toFixed(2)+'s">'+ch+'</span>').join('')+'</div>'+
+    '<div class="tw-sub">Design your computer. Run it securely.</div></div>'+
+    '<div class="tw-corner"><span>TechWorld</span><small>PROTOTYPE 0.2</small></div>';
+  d.insertBefore(el,d.firstChild);
+  setTimeout(()=>{const i=el.querySelector('.tw-intro');if(i)i.remove()},4300);
+}
+const _start=start;start=function(n,r){_start(n,r);twMark()};
+const _out=signOut;signOut=function(){const e=document.getElementById('twmark');if(e)e.remove();_out()};
+})();
 </script>
 </body>
 </html>
