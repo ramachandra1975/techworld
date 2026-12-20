@@ -30,7 +30,11 @@ svg.i{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke
 .wall{background:radial-gradient(ellipse at 18% 12%,#7cc4ff 0,transparent 42%),radial-gradient(ellipse at 88% 85%,#2a5bd7 0,transparent 52%),linear-gradient(135deg,#0a3d91,#0b1e4a 72%)}
 body.wp-night .wall{background:radial-gradient(ellipse at 25% 18%,#4a4fa8 0,transparent 48%),linear-gradient(135deg,#14173a,#05060f)}
 body.wp-forest .wall{background:radial-gradient(ellipse at 20% 15%,#7ddc9a 0,transparent 45%),linear-gradient(135deg,#0b6b4a,#06261c 75%)}
-.wmark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(46vmin,430px);height:min(46vmin,430px);opacity:.2;filter:drop-shadow(0 0 40px #5cc8ff99);pointer-events:none}
+.wmark::after{content:'';position:absolute;inset:-7%;border-radius:50%;border:2px solid rgba(92,200,255,.45);border-top-color:transparent;border-left-color:transparent;animation:wmSpin 16s linear infinite}
+@keyframes wmSpin{to{transform:rotate(360deg)}}
+@keyframes wmFloat{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.15;filter:drop-shadow(0 0 28px #5cc8ff77)}50%{transform:translate(-50%,-54%) scale(1.05);opacity:.3;filter:drop-shadow(0 0 60px #5cc8ffcc)}}
+@media(prefers-reduced-motion:reduce){.wmark,.wmark::after{animation:none!important}}
+.wmark{animation:wmFloat 8s ease-in-out infinite;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(46vmin,430px);height:min(46vmin,430px);opacity:.2;filter:drop-shadow(0 0 40px #5cc8ff99);pointer-events:none}
 #intro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:55;padding:16px}
 .icard{position:relative;background:color-mix(in srgb,var(--panel) 93%,transparent);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:14px;width:min(940px,100%);max-height:94vh;display:flex;flex-direction:column;color:var(--txt);box-shadow:0 20px 60px #0007}
 .icard>header{display:flex;gap:14px;align-items:center;padding:16px 22px 8px;flex-wrap:wrap}
@@ -252,6 +256,11 @@ async function hashPw(pw,salt){const s=salt+':'+pw;
   if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
   let a=5381;for(const ch of s)a=((a<<5)+a+ch.charCodeAt(0))|0;return 'w'+(a>>>0).toString(16)}
 function rnd(){const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* Default administrator, created automatically on first start so no setup screen is needed.
+   Change the name/password here if you like; users should still change it in Settings > Accounts. */
+const DEFAULT_ADMIN={name:'admin',pw:'TechWorld@2026'};
+async function seedAdmin(){const salt=rnd();db.users[DEFAULT_ADMIN.name]={role:'admin',salt,hash:await hashPw(DEFAULT_ADMIN.pw,salt),fp:false,thumb:false,def:true};save()}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function showSetup(){
   const L=$('#login');
   L.innerHTML=`<div class="wmark">${logo()}</div><div class="lcard"><div class="row" style="gap:12px;margin-bottom:8px"><div style="width:48px;height:48px">${logo()}</div><div><h1 style="margin:0">Welcome to TechWorld</h1><small>Create the administrator account. There is no default password.</small></div></div>
@@ -266,14 +275,15 @@ function showSetup(){
     const salt=rnd();db.users[n]={role:'admin',salt,hash:await hashPw(p,salt),fp:false,thumb:false};save();start(n,'admin')}}
 function showLogin(){
   S=null;$('#desk').hidden=true;$('#start').hidden=true;const L=$('#login');L.hidden=false;
-  if(!Object.keys(db.users).length)return showSetup();
+  if(!Object.keys(db.users).length){seedAdmin().then(showLogin);return}
   const names=Object.keys(db.users);
   L.innerHTML=`<div class="wmark">${logo()}</div><div class="lcard"><div class="row" style="gap:12px;margin-bottom:6px"><div style="width:46px;height:46px">${logo()}</div><div><h1 style="margin:0">TechWorld</h1><small>Choose how to sign in</small></div></div>
   <div class="tiles">${names.map(n=>`<button class="tile" data-u="${esc(n)}">${ico('user',28)}<b>${esc(n)}</b><small>${db.users[n].role==='admin'?'Administrator':'Standard user'}</small></button>`).join('')}
   <button class="tile" data-o="1">${ico('lock',28)}<b>Other user</b><small>username + password</small></button>
   <button class="tile" data-g="1">${ico('user',28)}<b>Guest</b><small>no password</small></button></div><div id="lform"></div><div class="row" style="margin-top:12px;justify-content:space-between"><small>Platform: ${plat().name}</small><button id="lab">About TechWorld</button></div></div>`;
   $('#lab').onclick=()=>{L.hidden=true;showIntro('login')};
-  $$('.tile',L).forEach(t=>t.onclick=()=>{if(t.dataset.g)return start('Guest','guest');if(t.dataset.o)return otherForm();loginForm(t.dataset.u)})}
+  $$('.tile',L).forEach(t=>t.onclick=()=>{if(t.dataset.g)return start('Guest','guest');if(t.dataset.o)return otherForm();loginForm(t.dataset.u)});
+  if(names.length===1)loginForm(names[0])}
 function loginForm(n,mode){
   mode=mode||'password';const u=db.users[n],F=$('#lform');
   const opts=[['password','Password',true],['fp','Fingerprint',!!u.fp],['thumb','Thumb',!!u.thumb]];
@@ -281,7 +291,7 @@ function loginForm(n,mode){
   $$('#lform .tabs button').forEach(x=>x.onclick=()=>loginForm(n,x.dataset.m));
   const m=$('#lm'),B=$('#lbody'),f=fails[n]||(fails[n]={n:0,until:0});
   if(mode==='password'){
-    B.innerHTML='<input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><p><button class="pri" id="lb">Sign in</button></p>';
+    B.innerHTML='<input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><p><button class="pri" id="lb">Sign in</button></p>'+(u.def?'<div class="note">First sign-in: password is <b>'+esc(DEFAULT_ADMIN.pw)+'</b>. Change it in Settings → Accounts.</div>':'');
     const go=async()=>{if(Date.now()<f.until)return m.textContent='Too many attempts. Wait '+Math.ceil((f.until-Date.now())/1000)+' s.';
       if(await hashPw($('#lp').value,u.salt)===u.hash){f.n=0;start(n,u.role)}else failed(n,f,m,'Wrong password.')};
     $('#lb').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};$('#lp').focus();return}
@@ -354,7 +364,7 @@ const ORDER=['files','search','designer','board','display','security','recorder'
 function renderDesk(){
   $('#dmark').innerHTML=logo();$('#startbtn').innerHTML='<span style="width:24px;height:24px;display:block">'+logo()+'</span>';
   $('#icons').innerHTML=ORDER.map(id=>`<button class="dico" data-a="${id}">${ico(APPS[id].icon,34)}<span>${esc(APPS[id].title)}</span></button>`).join('');
-  $$('#icons .dico').forEach(b=>{b.ondblclick=()=>openApp(b.dataset.a);b.onkeydown=e=>{if(e.key==='Enter')openApp(b.dataset.a)}});
+  $$('#icons .dico').forEach(b=>{b.onclick=()=>openApp(b.dataset.a);b.onkeydown=e=>{if(e.key==='Enter')openApp(b.dataset.a)}});
   $('#start').innerHTML=`<input id="ssearch" placeholder="Search the web or type an address" style="width:100%;margin-bottom:14px"><b>Pinned</b>
     <div class="pgrid" style="margin-top:8px">${ORDER.map(id=>`<button class="ptile" data-a="${id}">${ico(APPS[id].icon,30)}<span>${esc(APPS[id].title)}</span></button>`).join('')}</div>
     <div class="sfoot"><div style="width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center">${ico('user',18)}</div><div style="flex:1"><b>${esc(S.name)}</b><br><small>${S.role==='admin'?'Administrator':S.role==='guest'?'Guest':'Standard user'}</small></div><button data-x="out">Sign out</button><button data-x="re">Restart</button></div>`;
@@ -526,7 +536,7 @@ function introHtml(tab){
    <div class="note" style="margin-top:12px"><b>Selected platform: ${P.name}.</b> ${P.whole}</div>
    <div class="note"><b>Version 0.2 (prototype).</b> Everything you see works in this page, but some protection features are demonstrations: the firewall generates real rules, yet enforcing them needs the system image or a manual load; fingerprint and thumb sign-in are simulated. The Platforms tab lists exactly what is real on each system.</div>`;
   else if(tab==='features')body=`<div class="fgrid">${[
-   ['Sign-in options','Administrator, username and password, guest (no password), fingerprint and thumb. The first person to start TechWorld creates the administrator; there is no default password.'],
+   ['Sign-in options','Administrator, username and password, guest (no password), fingerprint and thumb. An administrator account named admin is created on first start; change its password in Settings → Accounts straight away.'],
    ['Drives C, D, E, F','C holds the system, D documents, E media, F backup and guest files. The storage advisor suggests how large each drive should be and which hard drives to buy.'],
    ['Security Center','A firewall with editable rules (exported for your platform), a virus scanner with quarantine, and real-time blocking of dangerous files.'],
    ['Computer Designer','Pick a reference style (modular like Dell, integrated like Apple), screen, panel, battery and storage. Get a parts list, checks and exports.'],
@@ -542,7 +552,7 @@ function introHtml(tab){
   else if(tab==='use')body=`<ol>
    <li><b>Choose your platform</b> above (Linux, Unix or Windows). It decides how the firewall rules are written and what the Platforms tab tells you to do.</li>
    <li><b>Start TechWorld.</b> ${P.how.map(h=>'<div>• '+h+'</div>').join('')}</li>
-   <li><b>First start:</b> create the administrator account (name and a password of at least 8 characters). Keep the password safe; it cannot be recovered.</li>
+   <li><b>First start:</b> sign in as <b>admin</b> with the default password shown on the sign-in screen, then change it in Settings → Accounts (8+ characters). Keep the new password safe; it cannot be recovered.</li>
    <li><b>Sign in</b> with the administrator, another user, or as a Guest. Fingerprint and thumb can be enrolled in Settings → Accounts.</li>
    <li><b>Use the Start menu</b> (the logo in the middle of the bottom bar) to open apps, or search by typing.</li>
    <li><b>Plan a computer:</b> open Computer Designer, answer the questions, then open Motherboard Designer to see how it fits. Export the result as JSON or HTML to share with a supplier.</li>
@@ -723,7 +733,7 @@ APPS.settings={title:'Settings',icon:'gear',w:720,h:540,render(b,w){const $=(s,r
       <small>Real fingerprint and thumb sign-in needs a supported sensor and fprintd on the system image.</small></div>
       ${isAdmin()?`<div class="card"><h3>All accounts</h3><table>${Object.keys(db.users).map(n=>`<tr><td>${esc(n)}</td><td>${esc(db.users[n].role)}</td><td>${n!==S.name?`<button class="bad" data-d="${esc(n)}">Delete</button>`:''}</td></tr>`).join('')}</table>
         <div class="grid2" style="margin-top:8px"><div class="fld"><label>New account name</label><input id="un" maxlength="24"></div><div class="fld"><label>Password (8+)</label><input id="up" type="password" autocomplete="new-password"></div><div class="fld"><label>Type</label><select id="ur"><option value="standard">Standard</option><option value="admin">Administrator</option></select></div></div><p><button class="pri" id="ua">Add account</button> <span id="um" class="wn"></span></p></div>`:''}`;
-    $('#pc').onclick=async()=>{const m=$('#pm');if(await hashPw($('#p0').value,me.salt)!==me.hash)return m.textContent='Current password is wrong.';const n=$('#p1').value;if(n.length<8)return m.textContent='New password is too short.';me.salt=rnd();me.hash=await hashPw(n,me.salt);save();toast('Password changed','','ok');rf()};
+    $('#pc').onclick=async()=>{const m=$('#pm');if(await hashPw($('#p0').value,me.salt)!==me.hash)return m.textContent='Current password is wrong.';const n=$('#p1').value;if(n.length<8)return m.textContent='New password is too short.';me.salt=rnd();me.hash=await hashPw(n,me.salt);delete me.def;save();toast('Password changed','','ok');rf()};
     $('#fp').onclick=()=>{me.fp=!me.fp;save();rf()};$('#tm').onclick=()=>{me.thumb=!me.thumb;save();rf()};
     if(isAdmin()){$$('[data-d]',c).forEach(x=>x.onclick=()=>{const n=x.dataset.d;if(confirm('Delete account '+n+'?')){delete db.users[n];save();rf()}});
       $('#ua').onclick=async()=>{const n=$('#un').value.trim(),p=$('#up').value,m=$('#um');if(!/^[A-Za-z0-9_.-]{2,24}$/.test(n))return m.textContent='Name: 2–24 letters, digits, . _ -';if(db.users[n]||n.toLowerCase()==='guest')return m.textContent='That name is taken.';if(p.length<8)return m.textContent='Password too short.';
@@ -1008,6 +1018,7 @@ APPS.board={title:'Motherboard Designer',icon:'chip',w:940,h:690,render(b,w){
     $('#bgen').onclick=gen;gen()}
   draw()}};
 </script>
+<script>
 /* ================= Design Studio v2 (additive app: library, code, repo, VPN, mail) ================= */
 (function(){
 IC.code='<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>';
@@ -1187,7 +1198,9 @@ ${v.server?'vpn.techworld.com.    A    &lt;VPS IP&gt;   (matches your VPN endpoi
   ]);
 }};
 if(!ORDER.includes('studio'))ORDER.push('studio');
+window.TW_LIB=LIB;
 })();
+</script>
 <script>
 /* ================= TechWorld watermark + desktop lock (replaces earlier watermark block) ================= */
 (function(){
@@ -1195,7 +1208,6 @@ if(window.__twWM)return;window.__twWM=1;
 const st=document.createElement('style');
 st.textContent=`
 #desk{overflow:clip!important}
-#icons{left:12px!important}
 #twmark{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .tw-intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;animation:twFade 4.2s ease forwards}
 @keyframes twFade{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
@@ -1207,7 +1219,7 @@ st.textContent=`
 @keyframes twLetter{from{opacity:0;transform:translateY(24px) scale(.8);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
 .tw-sub{color:#cfe3ff;letter-spacing:.06em;opacity:0;animation:twIn 1s 1.6s ease forwards}
 @keyframes twIn{to{opacity:1}}
-.tw-corner{position:absolute;right:22px;bottom:64px;text-align:right;opacity:0;animation:twIn 1.2s 3.4s ease forwards}
+.tw-corner{position:absolute;left:22px;top:16px;text-align:left;opacity:0;animation:twIn 1.2s 3.4s ease forwards}
 .tw-corner span{display:block;font-size:30px;font-weight:600;letter-spacing:.08em;
  background:linear-gradient(100deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.28) 40%,rgba(92,200,255,.95) 50%,rgba(255,255,255,.28) 60%,rgba(255,255,255,.28) 100%);
  background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:twShimmer 5s linear infinite}
@@ -1234,7 +1246,7 @@ const _out=signOut;signOut=function(){const e=document.getElementById('twmark');
 console.log('TechWorld patch loaded. Design Studio present:',typeof APPS!=='undefined'&&!!APPS.studio);
 })();
 </script>
-   
+<script>
 /* ================= TechWorld new-tab home with Customize (additive) ================= */
 (function(){
 if(window.__twNT)return;window.__twNT=1;
@@ -1254,46 +1266,55 @@ st.textContent=`
 .twn-sc button{width:96px;background:none;border:0;color:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px}
 .twn-sc i{display:flex;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.28);align-items:center;justify-content:center;font-style:normal;font-size:20px}
 .twn-sc button:hover i{background:rgba(0,0,0,.45)}
-.twn-cust{position:absolute;right:16px;bottom:14px;background:#0b57d0;color:#fff;border:0;border-radius:20px;padding:9px 18px;font-size:13px}
-.twn-panel{position:absolute;right:16px;bottom:60px;width:min(340px,92vw);max-height:70%;overflow:auto;background:#fff;color:#202124;border-radius:14px;padding:16px;box-shadow:0 12px 40px #0008}
+#desk #icons{left:50%;right:auto;top:46vh;bottom:56px;transform:translateX(-50%);width:min(840px,94vw);display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:4px;grid-template-rows:none;overflow-y:auto;z-index:26;opacity:0;animation:twIn 1s 4.2s ease forwards}
+#desk #icons .dico{width:92px;flex:none;cursor:pointer}
+#twnt{pointer-events:none}
+#twnt .twn-sb,#twnt .twn-sc button,#twnt .twn-r,#twnt .twn-cust,#twnt .twn-panel,#twnt .twn-top a,#twnt .twn-top span{pointer-events:auto}
+.twn-cust{position:absolute;left:16px;bottom:14px;background:#0b57d0;color:#fff;border:0;border-radius:20px;padding:9px 18px;font-size:13px}
+.twn-panel{position:absolute;right:16px;top:58px;width:min(340px,92vw);max-height:70%;overflow:auto;background:#fff;color:#202124;border-radius:14px;padding:16px;box-shadow:0 12px 40px #0008}
 .twn-panel h3{margin:0 0 10px;font-size:16px}.twn-panel label{display:block;font-size:12.5px;color:#555;margin:10px 0 4px}
 .twn-sw{display:flex;gap:8px;flex-wrap:wrap}.twn-sw button{width:34px;height:34px;border-radius:50%;border:2px solid #ccc;padding:0}.twn-sw button.on{border-color:#0b57d0;box-shadow:0 0 0 2px #0b57d055}
 .twn-panel .row{display:flex;gap:8px;align-items:center;margin:6px 0}.twn-panel select{width:100%;padding:6px;border-radius:8px;border:1px solid #bbb}
 .twn-panel .done{background:#0b57d0;color:#fff;border:0;border-radius:16px;padding:7px 16px;margin-top:12px}
+#twn-res{width:min(640px,94vw);margin-top:14px}
+.twn-r{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 14px;margin-bottom:8px;cursor:pointer;text-align:left}
+.twn-r:hover{border-color:#8ab4f8}.twn-r small{opacity:.75;display:block}
 .twn-panel .rm{margin-left:auto;background:#f1f3f4;border:0;border-radius:10px;padding:3px 10px;color:#b3261e}
 `;
 document.head.appendChild(st);
 
 const BG={grey:['#3c3c3c','#f1f1f1','Dark grey'],black:['#000','#f1f1f1','Black'],light:['#f6f6f6','#1b1b1b','Light'],navy:['#0b1e4a','#f1f1f1','Navy'],crimson:['#3a0d14','#f4e3c1','Crimson and gold'],wall:[null,'#ffffff','Desktop wallpaper']};
-const cfg=()=>{const t=db.tw||(db.tw={});if(!t.bg)t.bg='grey';if(t.show==null)t.show=true;if(!Array.isArray(t.sc))t.sc=[];if(t.onLogin==null)t.onLogin=true;return t};
-let ov=null,panelOpen=false;
+const cfg=()=>{const t=db.tw||(db.tw={});if(!t.bg||(t.bg==='grey'&&!t.chosen))t.bg='wall';if(t.show==null)t.show=true;if(!Array.isArray(t.sc))t.sc=[];if(t.onLogin==null)t.onLogin=true;return t};
+let ov=null,panelOpen=false,lastQ='',introTok=0;
 
 function apply(){
   if(!ov)return;const t=cfg(),b=BG[t.bg]||BG.grey;
-  ov.classList.toggle('wall',t.bg==='wall');
   ov.style.background=b[0]||'';ov.style.setProperty('--twc',b[1]);
 }
+function placeIcons(){const ic=document.getElementById('icons'),mid=ov&&ov.querySelector('.twn-mid');
+  if(ic&&mid&&!ov.hidden)ic.style.top=Math.round(mid.getBoundingClientRect().bottom+22)+'px'}
+addEventListener('resize',placeIcons);
 function draw(){
   const t=cfg();if(!ov)return;
   const apps=ORDER.filter(id=>APPS[id]);
   const name=(typeof S!=='undefined'&&S)?S.name:'';
   ov.innerHTML=
-   '<div class="twn-top"><span style="opacity:.7;font-size:13px">'+esc(name)+'</span><a data-a="desk">Desktop</a><a data-a="out">Sign out</a></div>'+
-   '<div class="twn-mid"><h1 class="twn-logo"><b>T</b><b>e</b><b>c</b><b>h</b>World</h1>'+
-   '<form class="twn-sb" id="twn-f" autocomplete="off"><span aria-hidden="true">&#128269;</span><input id="twn-q" placeholder="Search the web or type a URL" aria-label="Search"><button type="submit">Search</button></form>'+
-   (t.show?'<div class="twn-sc">'+apps.map(id=>'<button data-app="'+id+'"><i>'+ico(APPS[id].icon,22)+'</i>'+esc(APPS[id].title)+'</button>').join('')+
+   '<div class="twn-top"><span style="opacity:.7;font-size:13px">'+esc(name)+'</span><a data-a="cust">&#9998; Customize</a><a data-a="desk">Desktop</a><a data-a="out">Sign out</a></div>'+
+   '<div class="twn-mid">'+
+   '<form class="twn-sb" id="twn-f" autocomplete="off"><span aria-hidden="true">&#128269;</span><input id="twn-q" placeholder="Search the library, the web, or type a URL" aria-label="Search"><button type="submit">Search</button></form><div id="twn-res"></div><h1 class="twn-logo" style="margin:30px 0 0"><b>T</b><b>e</b><b>c</b><b>h</b>World</h1>'+
+   (t.show?'<div class="twn-sc">'+
      t.sc.map((s,k)=>'<button data-url="'+k+'"><i>'+esc((s.n[0]||'?').toUpperCase())+'</i>'+esc(s.n)+'</button>').join('')+
      '<button data-a="add"><i>+</i>Add shortcut</button></div>':'')+'</div>'+
-   '<button class="twn-cust" data-a="cust">&#9998; Customize TechWorld</button>'+
+   
    (panelOpen?panelHtml():'');
-  apply();
+  apply();placeIcons();
 }
 function panelHtml(){
   const t=cfg();
   return '<div class="twn-panel"><h3>Customize TechWorld</h3><label>Background</label><div class="twn-sw">'+
    Object.keys(BG).map(k=>'<button title="'+BG[k][2]+'" data-bg="'+k+'" class="'+(t.bg===k?'on':'')+'" style="background:'+(BG[k][0]||'linear-gradient(135deg,#7cc4ff,#0a3d91)')+'"></button>').join('')+'</div>'+
    '<label>Search engine</label><select id="twn-e">'+Object.keys(ENGINES).map(k=>'<option value="'+k+'"'+(k===db.settings.engine?' selected':'')+'>'+ENGINES[k][0]+'</option>').join('')+'</select>'+
-   '<div class="row"><input type="checkbox" id="twn-s"'+(t.show?' checked':'')+'><label for="twn-s" style="margin:0">Show shortcuts</label></div>'+
+   '<div class="row"><input type="checkbox" id="twn-s"'+(t.show?' checked':'')+'><label for="twn-s" style="margin:0">Show my web shortcuts</label></div>'+
    '<div class="row"><input type="checkbox" id="twn-l"'+(t.onLogin?' checked':'')+'><label for="twn-l" style="margin:0">Open this home page after sign-in</label></div>'+
    (t.sc.length?'<label>Your shortcuts</label>'+t.sc.map((s,k)=>'<div class="row"><span>'+esc(s.n)+'</span><button class="rm" data-rm="'+k+'">Remove</button></div>').join(''):'')+
    '<button class="done" data-a="done">Done</button></div>';
@@ -1305,13 +1326,15 @@ function build(){
       const a=e.target.closest('[data-a],[data-app],[data-url],[data-bg],[data-rm]');if(!a)return;const t=cfg();
       if(a.dataset.app){ov.hidden=true;openApp(a.dataset.app);return}
       if(a.dataset.url){const s=t.sc[+a.dataset.url];if(s)window.open(s.u,'_blank','noopener');return}
-      if(a.dataset.bg){t.bg=a.dataset.bg;save();draw();return}
+      if(a.dataset.bg){t.bg=a.dataset.bg;t.chosen=true;save();draw();return}
       if(a.dataset.rm){t.sc.splice(+a.dataset.rm,1);save();draw();return}
       const k=a.dataset.a;
       if(k==='desk')ov.hidden=true;
       else if(k==='out'){signOut();return}
       else if(k==='cust'){panelOpen=!panelOpen;draw()}
       else if(k==='done'){panelOpen=false;draw()}
+      else if(k==='web'){if(lastQ)webSearch(lastQ)}
+      else if(k==='lib'){ov.hidden=true;openApp('studio')}
       else if(k==='add'){
         const n=(prompt('Shortcut name')||'').trim().slice(0,20);if(!n)return;
         let u=(prompt('Web address (for example example.com)')||'').trim();if(!u)return;
@@ -1319,7 +1342,14 @@ function build(){
         try{const x=new URL(u);if(!/^https?:$/.test(x.protocol))throw 0}catch(_){return toast('Address not valid','Use a normal web address.','warn')}
         t.sc.push({n,u});save();draw()}
     });
-    ov.addEventListener('submit',e=>{e.preventDefault();const q=ov.querySelector('#twn-q');if(q&&q.value.trim()){webSearch(q.value.trim());q.value=''}});
+    ov.addEventListener('submit',e=>{e.preventDefault();const q=ov.querySelector('#twn-q');if(!q||!q.value.trim())return;
+      const v=q.value.trim();
+      if(/^(https?:\/\/\S+|[\w-]+(\.[\w-]+)+(\/\S*)?)$/.test(v)){webSearch(v);q.value='';return}
+      lastQ=v;const w=v.toLowerCase().split(/\s+/),L=window.TW_LIB||[],
+        hit=L.filter(x=>{const t=(x.t+' '+x.d+' '+x.k).toLowerCase();return w.every(z=>t.includes(z))});
+      ov.querySelector('#twn-res').innerHTML=
+        (hit.length?hit.map(x=>'<div class="twn-r" data-a="lib"><b>'+esc(x.t)+'</b><small>'+esc(x.d)+'</small></div>').join(''):'<div class="twn-r" style="cursor:default">No match in the TechWorld library.<small>Try "uart", "fpga" or "vpn".</small></div>')+
+        '<div class="twn-r" data-a="web"><b>Search the web for &ldquo;'+esc(v)+'&rdquo;</b><small>Opens in a new tab using your chosen search engine</small></div>';placeIcons()});
     ov.addEventListener('change',e=>{const t=cfg(),i=e.target.id;
       if(i==='twn-s'){t.show=e.target.checked;save();draw()}
       else if(i==='twn-l'){t.onLogin=e.target.checked;save()}
@@ -1333,10 +1363,13 @@ function addHomeBtn(){
   if(document.getElementById('twhome'))return;
   const c=document.getElementById('tcenter'),sb=document.getElementById('startbtn');if(!c||!sb)return;
   const b=document.createElement('button');b.id='twhome';b.className='tb';b.title='TechWorld Home';b.innerHTML=ico('globe',22);
-  b.onclick=build;c.insertBefore(b,sb.nextSibling);
+  b.onclick=()=>{introTok++;build()};c.insertBefore(b,sb.nextSibling);
 }
-const _start=start;start=function(n,r){_start(n,r);addHomeBtn();if(cfg().onLogin)build();else{ov&&(ov.hidden=true)}};
+const _start=start;start=function(n,r){_start(n,r);addHomeBtn();const tok=++introTok;if(ov)ov.hidden=true;{const ic=document.getElementById('icons');if(ic){ic.style.animation='none';void ic.offsetHeight;ic.style.animation=''}}
+  /* let the logo animation and watermark play on the bare desktop first, then show the home page */
+  if(cfg().onLogin)setTimeout(()=>{if(S&&tok===introTok)build()},4400)};
 const _out=signOut;signOut=function(){if(ov){ov.remove();ov=null}_out()};
+const _focus=focusWin;focusWin=function(id){introTok++;if(ov)ov.hidden=true;return _focus(id)};
 console.log('TechWorld new-tab home loaded.');
 })();
 </script>
