@@ -1234,7 +1234,7 @@ const _out=signOut;signOut=function(){const e=document.getElementById('twmark');
 console.log('TechWorld patch loaded. Design Studio present:',typeof APPS!=='undefined'&&!!APPS.studio);
 })();
 </script>
-      <script>
+   
 /* ================= TechWorld new-tab home with Customize (additive) ================= */
 (function(){
 if(window.__twNT)return;window.__twNT=1;
@@ -1338,6 +1338,179 @@ function addHomeBtn(){
 const _start=start;start=function(n,r){_start(n,r);addHomeBtn();if(cfg().onLogin)build();else{ov&&(ov.hidden=true)}};
 const _out=signOut;signOut=function(){if(ov){ov.remove();ov=null}_out()};
 console.log('TechWorld new-tab home loaded.');
+})();
+</script>
+      <script>
+/* ================= Recorder + Camera upgrade (additive) ================= */
+(function(){
+if(window.__twRec)return;window.__twRec=1;
+const CANF=(function(){try{return 'filter' in CanvasRenderingContext2D.prototype}catch(e){return false}})();
+const DEF={res:'1280x720',fps:30,bright:100,contrast:100,sat:100,zoom:1,mirror:false,mic:true,count:true,auto:false,dev:''};
+const cfg=()=>{const s=db.recSet||(db.recSet={});Object.keys(DEF).forEach(k=>{if(s[k]===undefined)s[k]=DEF[k]});return s};
+const MT=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+const mime=()=>window.MediaRecorder?(MT.find(t=>MediaRecorder.isTypeSupported(t))||''):null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const mmss=t=>{t=Math.floor(t);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const HID='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+const SHOW='display:block;max-width:100%;max-height:48vh;margin:0 auto';
+const RESO=[['640x480','640×480'],['1280x720','1280×720 (720p)'],['1920x1080','1920×1080 (1080p)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
+const opts=(arr,v)=>arr.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+o[1]+'</option>').join('');
+
+function ui(s){return `
+<div class="row" style="margin-bottom:6px">
+ <button class="pri" id="r-cam">${ico('video',16)} Built-in camera</button>
+ <button id="r-scr">${ico('monitor',16)} Screen</button>
+ <button id="r-off" disabled>Turn off</button></div>
+<p id="r-st" class="mut" style="margin:4px 0 8px">Pick a source. A red dot shows in the taskbar while the camera or screen is on. Record only with the consent of everyone who can be seen or heard.</p>
+<div id="r-box" style="position:relative;background:#000;border-radius:10px;overflow:hidden;display:none;text-align:center;min-height:120px">
+ <div id="r-badge" style="position:absolute;left:10px;top:10px;display:none;gap:6px;align-items:center;background:#000b;color:#fff;border-radius:12px;padding:3px 10px;font-size:12px;z-index:2"><span class="recdot"></span><span id="r-tm">00:00</span></div>
+ <div id="r-cd" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:96px;color:#fff;text-shadow:0 0 20px #000;z-index:3"></div></div>
+<div class="row" id="r-ctl" style="margin:8px 0;display:none">
+ <button class="pri" id="r-rec">● Record</button><button id="r-pause" disabled>Pause</button><button class="bad" id="r-stop" disabled>Stop</button><button id="r-photo">Take photo</button></div>
+<div class="card" id="r-adj" style="display:none">
+ <b>Adjustments</b> <small>(apply live, also while recording)</small>
+ <div class="grid2" style="margin-top:8px">
+  <div class="fld"><label>Camera</label><select id="a-dev"><option value="">Built-in / default camera</option></select></div>
+  <div class="fld"><label>Resolution</label><select id="a-res">${opts(RESO,s.res)}</select></div>
+  <div class="fld"><label>Frame rate</label><select id="a-fps">${opts([[24,'24 fps'],[30,'30 fps'],[60,'60 fps']],s.fps)}</select></div>
+  <div class="fld"><label>Brightness <b id="v-b">${s.bright}%</b></label><input type="range" id="a-b" min="50" max="150" value="${s.bright}"></div>
+  <div class="fld"><label>Contrast <b id="v-c">${s.contrast}%</b></label><input type="range" id="a-c" min="50" max="150" value="${s.contrast}"></div>
+  <div class="fld"><label>Colour <b id="v-s">${s.sat}%</b></label><input type="range" id="a-s" min="0" max="200" value="${s.sat}"></div>
+  <div class="fld"><label>Zoom <b id="v-z">${(+s.zoom).toFixed(1)}×</b></label><input type="range" id="a-z" min="10" max="30" value="${Math.round(s.zoom*10)}"></div></div>
+ <div class="row" style="margin-top:8px">
+  <label><input type="checkbox" id="a-mi"${s.mirror?' checked':''}> Mirror image</label>
+  <label><input type="checkbox" id="a-mic"${s.mic?' checked':''}> Record microphone</label>
+  <label><input type="checkbox" id="a-cd"${s.count?' checked':''}> 3-second countdown</label>
+  <label><input type="checkbox" id="a-au"${s.auto?' checked':''}> Start recording as soon as the camera opens</label>
+  <button id="a-rs">Reset adjustments</button></div>
+ <small id="a-note"></small></div>
+<h3>This session</h3><div id="r-list"></div>`}
+
+function recorder(b,w,first){
+  const s=cfg(),q=x=>b.querySelector(x);
+  let stream=null,micS=null,rec=null,chunks=[],loop=null,tick=null,elapsed=0,last=0,mode=null,live=false,dead=false,cdTok=0,busy=false,items=[];
+  const cv=document.createElement('canvas'),ctx=cv.getContext('2d'),vid=document.createElement('video');
+  vid.muted=true;vid.playsInline=true;vid.autoplay=true;vid.style.cssText=HID;cv.style.cssText='display:none';
+  b.innerHTML=ui(s);
+  q('#r-box').insertBefore(vid,q('#r-badge'));q('#r-box').insertBefore(cv,q('#r-badge'));
+  q('#a-note').textContent=CANF?'Brightness, contrast, colour, zoom and mirror are saved into the recorded video.':'This browser shows the adjustments in the preview but cannot save them into the video. Use Chrome, Edge or Firefox for that.';
+
+  function say(t,bad){const e=q('#r-st');e.textContent=t;e.className=bad?'wn':'mut'}
+  function setLive(v){if(v&&!live){live=true;recCount++}else if(!v&&live){live=false;recCount=Math.max(0,recCount-1)}try{trayUpdate()}catch(e){}}
+  function view(m){
+    q('#r-box').style.display=m?'block':'none';q('#r-ctl').style.display=m?'flex':'none';q('#r-adj').style.display=m==='camera'?'block':'none';
+    if(m==='camera'){cv.style.cssText=SHOW;vid.style.cssText=HID}
+    else if(m==='screen'){cv.style.cssText='display:none';vid.style.cssText=SHOW}
+    else{cv.style.cssText='display:none';vid.style.cssText=HID}}
+  function btns(){const r=!!rec;
+    q('#r-rec').disabled=r||!stream;q('#r-pause').disabled=!r;q('#r-stop').disabled=!r;
+    q('#r-pause').textContent=(r&&rec.state==='paused')?'Resume':'Pause';
+    ['a-dev','a-res','a-fps'].forEach(id=>q('#'+id).disabled=r);
+    q('#r-cam').disabled=r;q('#r-scr').disabled=r;q('#r-off').disabled=!stream;q('#r-photo').disabled=!stream;
+    q('#r-badge').style.display=r?'flex':'none'}
+  function list(){q('#r-list').innerHTML=items.length?items.map(i=>`<div class="card"><div class="row"><b style="flex:1">${esc(i.name)} <small>${fmt(i.size)} · ${i.dur}</small></b><a href="${i.url}" download="${esc(i.name)}"><button>Download</button></a></div><video controls src="${i.url}" style="max-height:160px"></video></div>`).join(''):'<small>No recordings yet. Recordings stay in memory until you download them.</small>'}
+
+  function draw(){
+    if(mode!=='camera'||!vid.videoWidth)return;
+    const W=vid.videoWidth,H=vid.videoHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    const z=s.zoom,sw=W/z,sh=H/z,f='brightness('+s.bright+'%) contrast('+s.contrast+'%) saturate('+s.sat+'%)';
+    ctx.save();if(CANF)ctx.filter=f;if(s.mirror){ctx.translate(W,0);ctx.scale(-1,1)}
+    ctx.drawImage(vid,(W-sw)/2,(H-sh)/2,sw,sh,0,0,W,H);ctx.restore();
+    if(!CANF)cv.style.filter=f}
+  function startLoop(){clearInterval(loop);loop=setInterval(draw,Math.round(1000/Math.max(15,s.fps)))}
+
+  async function fillDevs(){try{
+    const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),sel=q('#a-dev');
+    sel.innerHTML='<option value="">Built-in / default camera</option>'+d.map((x,i)=>'<option value="'+esc(x.deviceId)+'">'+esc(x.label||('Camera '+(i+1)))+'</option>').join('');
+    if(!Array.from(sel.options).some(o=>o.value===s.dev))s.dev='';sel.value=s.dev}catch(e){}}
+
+  async function off(silent){
+    cdTok++;hideCd();
+    if(rec&&rec.state!=='inactive')await stopRec();
+    clearInterval(loop);loop=null;
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+    vid.srcObject=null;mode=null;setLive(false);view(null);btns();
+    if(!silent)say('Turned off.')}
+  async function openCam(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return say('This browser cannot use a camera here (it needs https or localhost).',1);
+    await off(true);
+    const wh=s.res.split('x').map(Number),vc={width:{ideal:wh[0]},height:{ideal:wh[1]},frameRate:{ideal:s.fps}};
+    if(s.dev)vc.deviceId={exact:s.dev};else vc.facingMode='user';
+    say('Opening the camera…');let st;
+    try{st=await navigator.mediaDevices.getUserMedia({video:vc,audio:false})}
+    catch(e){if(s.dev&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){s.dev='';save();return openCam()}
+      return say('Camera not available or permission refused ('+e.name+'). Allow the camera in the site settings and try again.',1)}
+    if(dead){st.getTracks().forEach(t=>t.stop());return}
+    stream=st;vid.srcObject=st;try{await vid.play()}catch(e){}
+    mode='camera';view('camera');startLoop();setLive(true);btns();
+    const tr=st.getVideoTracks()[0],g=tr.getSettings();
+    tr.addEventListener('ended',()=>{if(stream===st){say('The camera was disconnected.',1);off(true)}});
+    say('Camera on: '+(g.width||'?')+'×'+(g.height||'?')+(g.frameRate?' at '+Math.round(g.frameRate)+' fps':'')+(g.width&&g.width<wh[0]?' (this camera cannot supply the size you asked for)':'')+'. Adjust below, then press Record.');
+    fillDevs();draw();if(s.auto)startRec()}
+  async function openScreen(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return say('Screen capture is not available in this browser.',1);
+    await off(true);let st;
+    try{st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true})}catch(e){return say('Screen capture was not allowed ('+e.name+').',1)}
+    if(dead){st.getTracks().forEach(t=>t.stop());return}
+    stream=st;vid.srcObject=st;vid.play().catch(()=>{});mode='screen';view('screen');setLive(true);btns();
+    st.getVideoTracks()[0].addEventListener('ended',()=>{if(stream===st)off()});
+    say('Screen capture ready. Press Record.')}
+
+  function hideCd(){const c=q('#r-cd');if(c)c.style.display='none'}
+  async function countdown(){const tok=++cdTok,c=q('#r-cd');
+    for(let i=3;i>0;i--){if(tok!==cdTok||dead){hideCd();return false}c.style.display='flex';c.textContent=i;try{tone([880],0.12)}catch(e){}await sleep(1000)}
+    hideCd();return tok===cdTok&&!dead}
+  function stopRec(){return new Promise(res=>{if(!rec||rec.state==='inactive')return res();rec.addEventListener('stop',()=>res(),{once:true});rec.stop()})}
+  async function startRec(){
+    if(!stream||rec||busy)return;busy=true;
+    if(s.count){const ok=await countdown();if(!ok){busy=false;return}}
+    if(dead||!stream){busy=false;return}
+    const kind=mode,ms=new MediaStream(kind==='camera'?cv.captureStream(s.fps).getVideoTracks():stream.getVideoTracks());let note='';
+    if(kind==='camera'){if(s.mic){try{micS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});micS.getAudioTracks().forEach(t=>ms.addTrack(t))}catch(e){micS=null;note=' (no sound: microphone not available)'}}}
+    else stream.getAudioTracks().forEach(t=>ms.addTrack(t));
+    const mt=mime(),o={};if(mt)o.mimeType=mt;if(kind==='camera')o.videoBitsPerSecond=Math.round(Math.min(12e6,Math.max(2.5e6,cv.width*cv.height*s.fps*0.07)));
+    chunks=[];
+    try{rec=new MediaRecorder(ms,o)}catch(e){busy=false;rec=null;return say('Recording is not supported here ('+e.name+').',1)}
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{
+      const type=rec.mimeType||'video/webm',blob=new Blob(chunks,{type}),ext=type.includes('mp4')?'mp4':'webm',
+        name=(kind==='camera'?'camera-':'screen-')+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.'+ext;
+      items.unshift({name,size:blob.size,url:URL.createObjectURL(blob),dur:mmss(elapsed)});
+      clearInterval(tick);tick=null;if(micS){micS.getTracks().forEach(t=>t.stop());micS=null}
+      rec=null;chunks=[];btns();list();say('Saved '+name+'. Download it below.');try{tone([523,659],0.4)}catch(e){}};
+    rec.start(1000);elapsed=0;last=Date.now();q('#r-tm').textContent='00:00';
+    tick=setInterval(()=>{const n=Date.now();if(rec&&rec.state==='recording')elapsed+=(n-last)/1000;last=n;q('#r-tm').textContent=mmss(elapsed)},250);
+    btns();say('Recording'+note+'. Adjustments apply live.');busy=false}
+  function photo(){
+    let c=cv;if(mode==='screen'){c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0)}
+    if(!c.width)return;
+    c.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='photo-'+Date.now()+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)})}
+
+  q('#r-cam').onclick=openCam;q('#r-scr').onclick=openScreen;q('#r-off').onclick=()=>off();
+  q('#r-rec').onclick=startRec;q('#r-stop').onclick=()=>stopRec();q('#r-photo').onclick=photo;
+  q('#r-pause').onclick=()=>{if(!rec)return;if(rec.state==='recording'){rec.pause();say('Paused.')}else if(rec.state==='paused'){rec.resume();last=Date.now();say('Recording.')}btns()};
+  const sl=(id,lab,key,fn)=>{q(id).oninput=e=>{s[key]=fn(+e.target.value);q(lab).textContent=(key==='zoom'?s[key].toFixed(1)+'×':s[key]+'%');save()}};
+  sl('#a-b','#v-b','bright',v=>v);sl('#a-c','#v-c','contrast',v=>v);sl('#a-s','#v-s','sat',v=>v);sl('#a-z','#v-z','zoom',v=>v/10);
+  q('#a-mi').onchange=e=>{s.mirror=e.target.checked;save()};q('#a-mic').onchange=e=>{s.mic=e.target.checked;save()};
+  q('#a-cd').onchange=e=>{s.count=e.target.checked;save()};q('#a-au').onchange=e=>{s.auto=e.target.checked;save()};
+  q('#a-res').onchange=e=>{s.res=e.target.value;save();if(mode==='camera'&&!rec)openCam()};
+  q('#a-fps').onchange=e=>{s.fps=+e.target.value;save();if(mode==='camera'&&!rec)openCam()};
+  q('#a-dev').onchange=e=>{s.dev=e.target.value;save();if(mode==='camera'&&!rec)openCam()};
+  q('#a-rs').onclick=()=>{Object.assign(s,{bright:100,contrast:100,sat:100,zoom:1,mirror:false});save();
+    q('#a-b').value=100;q('#a-c').value=100;q('#a-s').value=100;q('#a-z').value=10;q('#a-mi').checked=false;
+    q('#v-b').textContent='100%';q('#v-c').textContent='100%';q('#v-s').textContent='100%';q('#v-z').textContent='1.0×'};
+  list();btns();
+  if(first==='camera')openCam();
+  return function(){dead=true;cdTok++;clearInterval(loop);clearInterval(tick);
+    if(rec&&rec.state!=='inactive'){rec.onstop=null;try{rec.stop()}catch(e){}}
+    if(stream)stream.getTracks().forEach(t=>t.stop());if(micS)micS.getTracks().forEach(t=>t.stop());
+    items.forEach(i=>URL.revokeObjectURL(i.url));setLive(false)}
+}
+
+APPS.recorder={title:'Recorder',icon:'record',w:800,h:700,render(b,w){return recorder(b,w,null)}};
+APPS.camera={title:'Camera',icon:'video',w:800,h:700,render(b,w){return recorder(b,w,'camera')}};
+const at=ORDER.indexOf('recorder');if(!ORDER.includes('camera'))ORDER.splice(at<0?ORDER.length:at+1,0,'camera');
+console.log('TechWorld recorder and camera loaded.',typeof APPS.camera);
 })();
 </script>
 </body>
