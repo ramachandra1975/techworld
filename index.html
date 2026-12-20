@@ -1189,10 +1189,13 @@ ${v.server?'vpn.techworld.com.    A    &lt;VPS IP&gt;   (matches your VPN endpoi
 if(!ORDER.includes('studio'))ORDER.push('studio');
 })();
 <script>
-/* ================= TechWorld animated watermark (additive) ================= */
+/* ================= TechWorld watermark + desktop lock (replaces earlier watermark block) ================= */
 (function(){
+if(window.__twWM)return;window.__twWM=1;
 const st=document.createElement('style');
 st.textContent=`
+#desk{overflow:clip!important}
+#icons{left:12px!important}
 #twmark{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .tw-intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;animation:twFade 4.2s ease forwards}
 @keyframes twFade{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
@@ -1216,6 +1219,7 @@ document.head.appendChild(st);
 
 function twMark(){
   const d=document.getElementById('desk');if(!d)return;
+  d.scrollLeft=0;d.scrollTop=0;
   const old=document.getElementById('twmark');if(old)old.remove();
   const el=document.createElement('div');el.id='twmark';
   el.innerHTML='<div class="tw-intro"><div class="tw-lg">'+logo()+'</div>'+
@@ -1227,6 +1231,7 @@ function twMark(){
 }
 const _start=start;start=function(n,r){_start(n,r);twMark()};
 const _out=signOut;signOut=function(){const e=document.getElementById('twmark');if(e)e.remove();_out()};
+console.log('TechWorld patch loaded. Design Studio present:',typeof APPS!=='undefined'&&!!APPS.studio);
 })();
 </script>
 </body>
