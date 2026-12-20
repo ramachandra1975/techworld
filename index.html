@@ -1008,5 +1008,186 @@ APPS.board={title:'Motherboard Designer',icon:'chip',w:940,h:690,render(b,w){
     $('#bgen').onclick=gen;gen()}
   draw()}};
 </script>
+/* ================= Design Studio v2 (additive app: library, code, repo, VPN, mail) ================= */
+(function(){
+IC.code='<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>';
+const ST=()=>{const s=db.studio||(db.studio={});s.files=s.files||{};s.log=s.log||[];s.vpn=s.vpn||{server:null,peers:[]};s.mail=s.mail||{boxes:{},sent:[]};return s};
+const LIB=[
+{t:'RISC-V RV32I core',d:'Open ISA with 40 base integer instructions; a good first CPU for FPGA or ASIC study.',k:'chip cpu riscv rv32i fpga'},
+{t:'RTL to GDSII flow',d:'Verilog, synthesis (Yosys), place and route (OpenROAD), signoff; open flows exist for sky130.',k:'chip asic rtl synthesis yosys openroad'},
+{t:'FPGA prototyping',d:'Test logic on iCE40, ECP5 or Artix boards before committing to silicon.',k:'chip fpga prototype'},
+{t:'Motherboard layout basics',d:'Stackup, controlled-impedance traces, length-matched DDR lanes, power planes and decoupling.',k:'motherboard pcb layout ddr stackup'},
+{t:'Power delivery and BMS',d:'Buck regulators, 3S/4S battery packs, cell balancing and protection.',k:'motherboard power battery bms'},
+{t:'PCI Express and USB',d:'Differential pairs, AC coupling, ESD protection and connector footprints.',k:'peripherals pcie usb'},
+{t:'Peripheral buses',d:'UART, SPI, I2C: speeds, wiring and when to use each.',k:'peripherals uart spi i2c bus'},
+{t:'Display, keyboard and storage',d:'HDMI/eDP basics, matrix keyboard scanning, NVMe and SD interfaces.',k:'peripherals display keyboard storage nvme'},
+{t:'PPP and WireGuard',d:'Point-to-point links and modern VPN tunnels; how each is configured.',k:'network ppp vpn wireguard tunnel'},
+{t:'Git workflow for hardware',d:'Version RTL, schematics and BOMs together; branch per design revision.',k:'repo git version hardware'},
+{t:'EDA tools',d:'KiCad for boards, Icarus Verilog and Verilator for simulation, GTKWave for waveforms.',k:'tools kicad verilator icarus eda'}];
+const GEN={
+counter:(w)=>['module counter #(parameter W='+w+')(','  input  wire clk, rst, en,','  output reg  ['+(w-1)+':0] q',');','  always @(posedge clk) begin','    if (rst) q <= 0;',"    else if (en) q <= q + 1'b1;",'  end','endmodule',''].join('\n'),
+uart:(w,f,bd)=>{const c=Math.round(f/bd);return ['// UART TX 8N1, '+bd+' baud at '+f+' Hz','module uart_tx #(parameter CLKS='+c+')(','  input  wire clk, start,','  input  wire [7:0] data,',"  output reg  tx = 1'b1,",'  output wire busy',');',"  reg [15:0] cnt = 0; reg [3:0] nb = 0; reg [9:0] sh = 10'h3FF; reg run = 0;",'  assign busy = run;','  always @(posedge clk) begin','    if (!run) begin',"      if (start) begin sh <= {1'b1,data,1'b0}; run <= 1; cnt <= 0; nb <= 0; end",'    end else begin','      tx <= sh[0];','      if (cnt == CLKS-1) begin',"        cnt <= 0; sh <= {1'b1,sh[9:1]};",'        if (nb == 9) run <= 0; else nb <= nb + 1;','      end else cnt <= cnt + 1;','    end','  end','endmodule',''].join('\n')},
+regfile:()=>['// RV32I register file: 2 read ports, 1 write port, x0 hard-wired to zero','module regfile(','  input  wire clk, we,','  input  wire [4:0] ra1, ra2, wa,','  input  wire [31:0] wd,','  output wire [31:0] rd1, rd2',');','  reg [31:0] r [1:31];',"  assign rd1 = (ra1==0) ? 32'b0 : r[ra1];","  assign rd2 = (ra2==0) ? 32'b0 : r[ra2];",'  always @(posedge clk) if (we && wa!=0) r[wa] <= wd;','endmodule',''].join('\n'),
+alu:()=>['// RV32I ALU (f3 = funct3, alt selects SUB / SRA)','module alu(','  input  wire [31:0] a, b,','  input  wire [2:0]  f3,','  input  wire        alt,','  output reg  [31:0] y',');','  always @* case (f3)',"    3'b000: y = alt ? a - b : a + b;","    3'b001: y = a << b[4:0];","    3'b010: y = ($signed(a) < $signed(b)) ? 32'd1 : 32'd0;","    3'b011: y = (a < b) ? 32'd1 : 32'd0;","    3'b100: y = a ^ b;","    3'b101: y = alt ? ($signed(a) >>> b[4:0]) : (a >> b[4:0]);","    3'b110: y = a | b;","    3'b111: y = a & b;",'  endcase','endmodule',''].join('\n'),
+fifo:(w)=>{const a=Math.max(1,Math.ceil(Math.log(Math.max(2,w))/Math.log(2)));return ['// Synchronous FIFO, depth '+(1<<a)+', 8-bit data','module fifo(','  input  wire clk, rst, push, pop,','  input  wire [7:0] din,','  output wire [7:0] dout,','  output wire full, empty',');','  localparam A='+a+';','  reg [7:0] m [0:(1<<A)-1];','  reg [A:0] wp = 0, rp = 0;','  assign empty = (wp == rp);','  assign full  = (wp[A-1:0] == rp[A-1:0]) && (wp[A] != rp[A]);','  assign dout  = m[rp[A-1:0]];','  always @(posedge clk) begin','    if (rst) begin wp <= 0; rp <= 0; end','    else begin','      if (push && !full) begin m[wp[A-1:0]] <= din; wp <= wp + 1; end','      if (pop && !empty) rp <= rp + 1;','    end','  end','endmodule',''].join('\n')}};
+const FN={counter:'counter.v',uart:'uart_tx.v',regfile:'regfile.v',alu:'alu.v',fifo:'fifo.v'};
+
+/* ---- WireGuard key helpers (real X25519 via WebCrypto) ---- */
+const b64=u=>btoa(String.fromCharCode.apply(null,Array.from(u)));
+async function wgKeypair(){
+  if(!(window.crypto&&crypto.subtle))throw new Error('WebCrypto is not available (use https or localhost).');
+  const kp=await crypto.subtle.generateKey({name:'X25519'},true,['deriveBits']);
+  const pkcs8=new Uint8Array(await crypto.subtle.exportKey('pkcs8',kp.privateKey));
+  const pub=new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey));
+  return {priv:b64(pkcs8.slice(pkcs8.length-32)),pub:b64(pub)}}
+function wgPsk(){const a=new Uint8Array(32);crypto.getRandomValues(a);return b64(a)}
+function wgServerConf(v){
+  const s=v.server;
+  return ['# /etc/wireguard/wg0.conf  (server)','[Interface]','Address = '+s.net+'.1/24','ListenPort = '+s.port,'PrivateKey = '+s.priv,'',
+   ...v.peers.map(p=>['# '+p.name,'[Peer]','PublicKey = '+p.pub,'PresharedKey = '+p.psk,'AllowedIPs = '+s.net+'.'+p.n+'/32',''].join('\n')),
+   '# Enable forwarding and start:','#   echo "net.ipv4.ip_forward=1" | sudo tee /etc/sysctl.d/99-wg.conf && sudo sysctl --system','#   sudo wg-quick up wg0 && sudo systemctl enable wg-quick@wg0',''].join('\n')}
+function wgPeerConf(v,p,full){
+  const s=v.server;
+  return ['# '+p.name+'.conf  (client)','[Interface]','PrivateKey = '+p.priv,'Address = '+s.net+'.'+p.n+'/32','DNS = '+s.dns,'','[Peer]','PublicKey = '+s.pub,'PresharedKey = '+p.psk,'Endpoint = '+s.endpoint,'AllowedIPs = '+(full?'0.0.0.0/0, ::/0':s.net+'.0/24'),'PersistentKeepalive = 25',''].join('\n')}
+
+APPS.studio={title:'Design Studio',icon:'code',w:920,h:640,render(b,w){
+  const $=(s,r=b)=>r.querySelector(s),$$=(s,r=b)=>Array.from(r.querySelectorAll(s));
+  const guest=S.role==='guest',adm=isAdmin();let gcode='',gname='',gtpl='counter',ntype='wg',openBox=null,shown=null;
+  let T;
+  T=tabs(b,[
+  ['Library',(c)=>{
+    c.innerHTML='<input id="lq" placeholder="Filter: chip, fpga, usb, vpn…" style="width:100%;margin-bottom:10px"><div id="ll"></div>';
+    const draw=()=>{const q=$('#lq',c).value.toLowerCase().split(/\s+/).filter(Boolean);
+      $('#ll',c).innerHTML=LIB.filter(x=>q.every(z=>(x.t+' '+x.d+' '+x.k).toLowerCase().includes(z))).map(x=>`<div class="card"><b>${esc(x.t)}</b><div class="mut">${esc(x.d)}</div></div>`).join('')||'<small>No match.</small>'};
+    $('#lq',c).oninput=draw;draw()}],
+  ['Code Generator',(c)=>{
+    c.innerHTML=`<div class="grid2"><div class="fld"><label>Template</label><select id="gt">${Object.keys(FN).map(k=>`<option value="${k}"${k===gtpl?' selected':''}>${FN[k]}</option>`).join('')}</select></div>
+      <div class="fld"><label>Width / depth</label><input id="g1" type="number" min="1" max="64" value="8"></div>
+      <div class="fld"><label>Clock Hz (UART)</label><input id="g2" type="number" value="50000000"></div>
+      <div class="fld"><label>Baud (UART)</label><input id="g3" type="number" value="115200"></div></div>
+      <div class="row" style="margin:8px 0"><button class="pri" id="gg">Generate</button><button id="gc">Copy</button><button id="gr"${guest?' disabled':''}>Save to Repo</button><button id="gd">Download</button></div>
+      <textarea id="go" class="code" style="height:330px" spellcheck="false"></textarea><small>Starting-point code: simulate and review before use.</small>`;
+    const gen=()=>{gtpl=$('#gt',c).value;const n=Math.min(64,Math.max(1,parseInt($('#g1',c).value)||8));
+      gcode=GEN[gtpl](n,parseInt($('#g2',c).value)||50000000,parseInt($('#g3',c).value)||115200);gname=FN[gtpl];$('#go',c).value=gcode};
+    $('#gg',c).onclick=gen;gen();
+    $('#gc',c).onclick=()=>{const t=$('#go',c);t.select();try{document.execCommand('copy');toast('Copied','','ok')}catch(e){}};
+    $('#gd',c).onclick=()=>download(gname,$('#go',c).value);
+    $('#gr',c).onclick=()=>{ST().files[gname]=$('#go',c).value;ST().log.push({m:'add '+gname,t:new Date().toLocaleString()});save();toast('Saved to Repo',gname,'ok');T.go(2)}}],
+  ['Repo',(c,rf)=>{
+    const s=ST(),ks=Object.keys(s.files);
+    c.innerHTML=`${guest?'<div class="note">Guests cannot commit. Sign in with an account.</div>':''}<div class="note">Local, browser-only repo with commit log. A shared multi-user Git server (Forgejo or Gitea) is a Phase 2 item.</div>
+      <div class="grid2"><div class="fld"><label>File name</label><input id="rn" maxlength="60"></div><div class="fld"><label>Commit message</label><input id="rm" maxlength="80"></div></div>
+      <textarea id="rc" class="code" style="height:200px;margin-top:8px" spellcheck="false"></textarea>
+      <div class="row" style="margin:8px 0"><button class="pri" id="rs"${guest?' disabled':''}>Commit</button><button id="rx">Export all (JSON)</button></div>
+      <h3>Files</h3>${ks.length?ks.map(k=>`<div class="frow"><span class="n">${esc(k)}</span><span class="s">${s.files[k].length} chars</span><button data-o="${esc(k)}">Open</button><button class="bad" data-d="${esc(k)}"${guest?' disabled':''}>Delete</button></div>`).join(''):'<small>No files yet.</small>'}
+      <h3>Commit log</h3>${s.log.length?s.log.slice().reverse().slice(0,30).map(l=>`<div><small>${esc(l.m)} · ${esc(l.t)}</small></div>`).join(''):'<small>No commits yet.</small>'}`;
+    $('#rs',c).onclick=()=>{const n=validName($('#rn',c).value);if(!n)return toast('Name not accepted','Use a name without \\ / : * ? " < > |','warn');
+      if(db.settings.avRealtime){const h=avHit($('#rc',c).value);if(h)return alertAdd('Threat blocked','Real-time protection stopped a save: '+h,'bad')}
+      s.files[n]=$('#rc',c).value;s.log.push({m:$('#rm',c).value.trim()||'update '+n,t:new Date().toLocaleString()});save();rf()};
+    $('#rx',c).onclick=()=>download('techworld-repo.json',JSON.stringify({files:s.files,log:s.log},null,2),'application/json');
+    $$('[data-o]',c).forEach(x=>x.onclick=()=>{$('#rn',c).value=x.dataset.o;$('#rc',c).value=s.files[x.dataset.o]});
+    $$('[data-d]',c).forEach(x=>x.onclick=()=>{if(!confirm('Delete "'+x.dataset.d+'"?'))return;delete s.files[x.dataset.d];s.log.push({m:'delete '+x.dataset.d,t:new Date().toLocaleString()});save();rf()})}],
+
+  /* ---------------- VPN ---------------- */
+  ['VPN',(c,rf)=>{
+    const v=ST().vpn,sv=v.server;
+    if(!adm){c.innerHTML='<div class="note">Only an administrator can create VPN keys and profiles.</div>';return}
+    if(!sv){
+      c.innerHTML=`<div class="note">Creates a real WireGuard server keypair and per-user profiles in this browser. The tunnel itself only works after you load the generated server config on a Linux VPS. Private keys are kept in this browser's storage here; for production, generate them on the server.</div>
+        <div class="grid2"><div class="fld"><label>Server endpoint (public host:port)</label><input id="ve" value="vpn.techworld.com:51820"></div>
+        <div class="fld"><label>Tunnel network (first three numbers)</label><input id="vn" value="10.8.0"></div>
+        <div class="fld"><label>DNS for clients</label><input id="vd" value="1.1.1.1"></div></div>
+        <p><button class="pri" id="vc">Create VPN server profile</button> <span id="vm" class="wn"></span></p>`;
+      $('#vc',c).onclick=async()=>{const e=$('#ve',c).value.trim(),n=$('#vn',c).value.trim(),d=$('#vd',c).value.trim(),m=$('#vm',c),pm=e.match(/^([A-Za-z0-9.-]+):(\d{1,5})$/);
+        if(!pm)return m.textContent='Endpoint must look like host:51820';if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(n))return m.textContent='Network must look like 10.8.0';if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(d))return m.textContent='DNS must be an IPv4 address';
+        try{const k=await wgKeypair();v.server={endpoint:e,port:pm[2],net:n,dns:d,priv:k.priv,pub:k.pub};save();rf()}catch(err){m.textContent='Key generation failed: '+err.message+' Use a current Chrome, Edge, Firefox or Safari.'}};
+      return}
+    c.innerHTML=`<div class="card"><b>Server</b> <span class="tag">${esc(sv.endpoint)}</span> <span class="tag">${esc(sv.net)}.0/24</span><br><small>Public key: <code>${esc(sv.pub)}</code></small></div>
+      <div class="row"><input id="pn" placeholder="User or device name" maxlength="30"><select id="pf"><option value="0">Split tunnel (VPN network only)</option><option value="1">Full tunnel (all traffic)</option></select><button class="pri" id="pa">Add user</button><span id="pm" class="wn"></span></div>
+      <h3>Users (${v.peers.length})</h3>
+      ${v.peers.length?`<table><tr><th>Name</th><th>Tunnel IP</th><th></th></tr>${v.peers.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(sv.net)}.${p.n}</td><td><button data-v="${i}">View config</button> <button data-dl="${i}">Download</button> <button class="bad" data-x="${i}">Revoke</button></td></tr>`).join('')}</table>`:'<small>No users yet.</small>'}
+      <div class="row" style="margin:10px 0"><button id="sc">Show server config</button><button id="sd">Download wg0.conf</button><button class="bad" id="sr">Reset VPN</button></div>
+      <textarea id="vo" class="code" style="height:250px" readonly></textarea>
+      <div class="note">Each user config contains that user's private key. Hand it over once, through a safe channel, and revoke it here when the person leaves; then reload wg0.conf on the server.</div>`;
+    const out=$('#vo',c);if(shown!=null&&v.peers[shown])out.value=wgPeerConf(v,v.peers[shown],!!v.peers[shown].full);
+    $('#pa',c).onclick=async()=>{const nm=$('#pn',c).value.trim().replace(/[^\w .-]/g,''),m=$('#pm',c);if(!nm)return m.textContent='Enter a name.';if(v.peers.length>=250)return m.textContent='Network is full.';
+      if(v.peers.some(p=>p.name.toLowerCase()===nm.toLowerCase()))return m.textContent='That name already exists.';
+      try{const k=await wgKeypair();let n=2;const used=new Set(v.peers.map(p=>p.n));while(used.has(n))n++;v.peers.push({name:nm,n,priv:k.priv,pub:k.pub,psk:wgPsk(),full:$('#pf',c).value==='1'});save();shown=v.peers.length-1;rf()}catch(err){m.textContent='Key generation failed: '+err.message}};
+    $$('[data-v]',c).forEach(x=>x.onclick=()=>{shown=+x.dataset.v;out.value=wgPeerConf(v,v.peers[shown],!!v.peers[shown].full)});
+    $$('[data-dl]',c).forEach(x=>x.onclick=()=>{const p=v.peers[+x.dataset.dl];download(p.name.replace(/\s+/g,'_')+'.conf',wgPeerConf(v,p,!!p.full))});
+    $$('[data-x]',c).forEach(x=>x.onclick=()=>{const p=v.peers[+x.dataset.x];if(confirm('Revoke '+p.name+'?')){v.peers.splice(+x.dataset.x,1);shown=null;save();rf()}});
+    $('#sc',c).onclick=()=>{shown=null;out.value=wgServerConf(v)};$('#sd',c).onclick=()=>download('wg0.conf',wgServerConf(v));
+    $('#sr',c).onclick=()=>{if(confirm('Delete the server keys and all users? This cannot be undone.')){ST().vpn={server:null,peers:[]};shown=null;save();rf()}}}],
+
+  /* ---------------- PPP ---------------- */
+  ['PPP',(c)=>{
+    c.innerHTML=`<div class="note">Generates pppd option files for a point-to-point serial link. Most new links use WireGuard instead.</div>
+      <div class="grid2"><div class="fld"><label>Serial device</label><input id="n1" value="/dev/ttyS0"></div><div class="fld"><label>Local IP</label><input id="n2" value="10.9.0.1"></div><div class="fld"><label>Peer IP</label><input id="n3" value="10.9.0.2"></div><div class="fld"><label>Speed (baud)</label><input id="n4" type="number" value="115200"></div></div>
+      <div class="row" style="margin:8px 0"><button class="pri" id="ng">Generate</button><button id="nd">Download</button></div><textarea id="no" class="code" style="height:260px" readonly></textarea>`;
+    const gen=()=>{const dev=$('#n1',c).value.trim(),l=$('#n2',c).value.trim(),r=$('#n3',c).value.trim(),bd=parseInt($('#n4',c).value)||115200,ip=/^\d{1,3}(\.\d{1,3}){3}$/;
+      if(!/^\/dev\/[\w./-]+$/.test(dev)||!ip.test(l)||!ip.test(r)){$('#no',c).value='Enter a /dev/... device and valid IPv4 addresses.';return}
+      $('#no',c).value=['# pppd over a serial link (host side):','# pppd '+dev+' '+bd+' '+l+':'+r+' local noauth nodetach debug','','# /etc/ppp/options.'+dev.split('/').pop(),dev,String(bd),l+':'+r,'local','noauth','crtscts','lock','persist','','# Same options on the other end with the two IPs swapped.',"# Add 'auth' and entries in /etc/ppp/chap-secrets when both sides must authenticate.",''].join('\n')};
+    $('#ng',c).onclick=gen;gen();$('#nd',c).onclick=()=>download('ppp-options.txt',$('#no',c).value)}],
+
+  /* ---------------- Mail ---------------- */
+  ['Mail',(c,rf)=>{
+    const m=ST().mail,names=Object.keys(m.boxes),mine=names.filter(a=>m.boxes[a].owner===S.name||adm);
+    if(guest){c.innerHTML='<div class="note">Guests cannot create or open mailboxes.</div>';return}
+    c.innerHTML=`<div class="note">Mailboxes are created here and linked to a TechWorld account. Mail between them is delivered inside this prototype. Mail to outside addresses waits in the Outbox: real delivery needs the techworld.com domain and a mail server (see Export).</div>
+      <h3>Create a mailbox</h3><div class="grid2"><div class="fld"><label>Address</label><div class="row"><input id="mu" placeholder="yourname" maxlength="30" style="flex:1"><span>@techworld.com</span></div></div>
+      <div class="fld"><label>Mailbox password (8+ characters)</label><input id="mp" type="password" autocomplete="new-password"></div></div>
+      <p><button class="pri" id="mc">Create mailbox</button> <span id="mm" class="wn"></span></p>
+      <h3>Mailboxes</h3>${mine.length?mine.map(a=>`<div class="row" style="margin-bottom:4px"><b style="flex:1">${esc(a)} <small>(${esc(m.boxes[a].owner)})</small></b><button data-o="${esc(a)}">Open</button>${adm?`<button class="bad" data-d="${esc(a)}">Delete</button>`:''}</div>`).join(''):'<small>No mailboxes yet.</small>'}
+      <div id="mb"></div>`;
+    $('#mc',c).onclick=async()=>{const u=$('#mu',c).value.trim().toLowerCase(),p=$('#mp',c).value,msg=$('#mm',c);
+      if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(u))return msg.textContent='3–30 letters, digits, . _ - (start with a letter or digit).';
+      if(['admin','root','postmaster','abuse','support','webmaster'].includes(u)&&!adm)return msg.textContent='That name is reserved.';
+      const a=u+'@techworld.com';if(m.boxes[a])return msg.textContent='That address already exists.';if(p.length<8)return msg.textContent='Password must have 8+ characters.';
+      if(!adm&&names.some(x=>m.boxes[x].owner===S.name))return msg.textContent='Standard users can create one mailbox.';
+      const salt=rnd();m.boxes[a]={owner:S.name,salt,hash:await hashPw(p,salt),msgs:[],created:Date.now()};save();rf()};
+    $$('[data-d]',c).forEach(x=>x.onclick=()=>{if(confirm('Delete '+x.dataset.d+' and its messages?')){delete m.boxes[x.dataset.d];if(openBox===x.dataset.d)openBox=null;save();rf()}});
+    function inbox(a){
+      const bx=m.boxes[a],box=$('#mb',c);
+      const tx=bx.msgs.slice().reverse();
+      box.innerHTML=`<h3>${esc(a)}</h3><div class="row" style="margin-bottom:8px"><input id="mt" placeholder="To (address)" style="flex:1;min-width:200px"><input id="ms" placeholder="Subject" style="flex:1;min-width:160px" maxlength="80"></div>
+        <textarea id="mx" class="code" style="height:90px" placeholder="Message"></textarea><p><button class="pri" id="msd">Send</button> <span id="mi" class="wn"></span></p>
+        <h3>Inbox (${tx.filter(x=>x.dir==='in').length}) and Outbox</h3>${tx.length?tx.map(x=>`<div class="card"><b>${esc(x.sub||'(no subject)')}</b> <span class="tag">${x.dir==='in'?'from '+esc(x.from):x.pending?'to '+esc(x.to)+' · waiting for a real mail server':'to '+esc(x.to)}</span><div style="white-space:pre-wrap">${esc(x.body)}</div><small>${new Date(x.ts).toLocaleString()}</small></div>`).join(''):'<small>No messages.</small>'}`;
+      $('#msd',box).onclick=()=>{const to=$('#mt',box).value.trim().toLowerCase(),sub=$('#ms',box).value.trim(),body=$('#mx',box).value,mi=$('#mi',box);
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))return mi.textContent='Enter a valid address.';if(!body.trim())return mi.textContent='Write a message.';
+        const ts=Date.now();if(m.boxes[to]){m.boxes[to].msgs.push({dir:'in',from:a,sub,body,ts});bx.msgs.push({dir:'out',to,sub,body,ts});toast('Delivered',to,'ok')}
+        else{bx.msgs.push({dir:'out',to,sub,body,ts,pending:true});toast('Held in Outbox','Outside address: needs a real mail server.','warn')}
+        save();inbox(a)}}
+    $$('[data-o]',c).forEach(x=>x.onclick=async()=>{const a=x.dataset.o,bx=m.boxes[a];
+      const need=!(openBox===a);
+      if(need){const p=prompt('Mailbox password for '+a);if(p==null)return;if(await hashPw(p,bx.salt)!==bx.hash)return toast('Wrong password','','warn');openBox=a}
+      inbox(a)});
+    if(openBox&&m.boxes[openBox])inbox(openBox)}],
+  ['Export',(c)=>{
+    const m=ST().mail,v=ST().vpn,addrs=Object.keys(m.boxes);
+    c.innerHTML=`<div class="note">Everything a real server needs, without passwords or private keys. Set real mailbox passwords on the server.</div>
+      <h3>Mailbox provisioning (Mailcow API example)</h3><textarea id="ex1" class="code" style="height:180px" readonly></textarea>
+      <div class="row" style="margin:8px 0"><button id="e1">Download script</button><button id="e2">Download addresses (CSV)</button></div>
+      <h3>DNS records needed once the domain is registered</h3><textarea class="code" style="height:120px" readonly>techworld.com.        MX   10 mail.techworld.com.
+mail.techworld.com.   A    &lt;mail server IP&gt;
+techworld.com.        TXT  "v=spf1 mx -all"
+_dmarc.techworld.com. TXT  "v=DMARC1; p=quarantine; rua=mailto:postmaster@techworld.com"
+(DKIM record is generated by the mail server)
+${v.server?'vpn.techworld.com.    A    &lt;VPS IP&gt;   (matches your VPN endpoint)':''}</textarea>`;
+    const script=['#!/bin/sh','# Creates mailboxes on a Mailcow server. Fill in HOST, KEY and a password per user. Review before running.','HOST=mail.techworld.com','KEY=<your Mailcow API key>',''].concat(addrs.length?addrs.map(a=>{const l=a.split('@')[0];return `curl -s -X POST https://$HOST/api/v1/add/mailbox -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{"local_part":"${l}","domain":"techworld.com","name":"${l}","password":"<set password>","password2":"<set password>","quota":"1024","active":"1"}'`}):['# No mailboxes created yet.']).join('\n');
+    $('#ex1',c).value=script;
+    $('#e1',c).onclick=()=>download('create-mailboxes.sh',script+'\n');
+    $('#e2',c).onclick=()=>download('mailboxes.csv',['address,owner'].concat(addrs.map(a=>a+','+m.boxes[a].owner)).join('\n'),'text/csv')}],
+  ['Roadmap',(c)=>{c.innerHTML=`<table><tr><th>Feature</th><th>Status</th><th>What it takes</th></tr>
+    <tr><td>Library, code generator, local repo</td><td class="ok">Live</td><td>This app</td></tr>
+    <tr><td>VPN keys, users, server and client configs</td><td class="ok">Live</td><td>Real WireGuard keys; tunnel needs a Linux VPS</td></tr>
+    <tr><td>Mailboxes and internal mail</td><td class="ok">Live (inside this prototype)</td><td>Real delivery needs domain plus mail server</td></tr>
+    <tr><td>Shared Git</td><td class="wn">Phase 2</td><td>Self-hosted Forgejo or Gitea</td></tr>
+    <tr><td>Live @techworld.com mail</td><td class="wn">Phase 2</td><td>Register domain, then Mailcow, Zoho or Fastmail</td></tr>
+    <tr><td>AI design assistant</td><td class="wn">Phase 2</td><td>Backend proxy holding the API key; never in the page</td></tr></table>`}]
+  ]);
+}};
+if(!ORDER.includes('studio'))ORDER.push('studio');
+})();
+</script>
 </body>
 </html>
