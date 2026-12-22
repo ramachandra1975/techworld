@@ -1826,5 +1826,135 @@ ORDER.push('m-www');
   window.addEventListener('resize',place);
 })();
 </script>
+<script>
+(function () {
+  if (window.__twPerf) return;
+  window.__twPerf = 1;
+
+  var css = document.createElement('style');
+  css.textContent = `
+    body.tw-lite .win, body.tw-lite .tb, body.tw-lite .dico, body.tw-lite #task,
+    body.tw-lite #start, body.tw-lite .lcard, body.tw-lite .icard {
+      animation: none !important; transition: none !important;
+      backdrop-filter: none !important; box-shadow: none !important;
+    }
+    #tw-help { position: fixed; top: 12px; right: 12px; z-index: 320; }
+    #tw-box { position: fixed; top: 56px; right: 12px; z-index: 320;
+      width: min(330px, 92vw); max-height: 70vh; overflow: auto;
+      background: var(--panel); color: var(--txt); border: 1px solid var(--line);
+      border-radius: 12px; padding: 14px; box-shadow: 0 12px 40px #0008; }
+    #tw-box li { margin: 6px 0; }
+  `;
+  document.head.appendChild(css);
+
+  /* ---------- Instructions box (top right, before sign-in) ---------- */
+  var help = document.createElement('button');
+  help.id = 'tw-help';
+  help.textContent = 'Instructions';
+  var box = document.createElement('div');
+  box.id = 'tw-box';
+  box.hidden = true;
+  box.innerHTML = '<h3>How to use TechWorld</h3><ol>' +
+    '<li>Choose <b>Guest</b> (no password) or your own account.</li>' +
+    '<li>Open <b>Performance &amp; Memory</b> from the desktop or Start menu.</li>' +
+    '<li>Press <b>Run speed test</b> to check your device.</li>' +
+    '<li>Tick <b>Speed mode</b> if windows feel slow.</li>' +
+    '<li>Choose a memory size and press <b>Reserve</b>. Press <b>Release</b> when done.</li>' +
+    '<li>Administrators can change the size of drives C, D, E and F.</li>' +
+    '<li>These settings affect TechWorld in this browser, not your computer\'s chip or real disk.</li>' +
+    '</ol><button id="tw-close">Close</button>';
+  document.body.append(help, box);
+  help.onclick = function () { box.hidden = !box.hidden; };
+  box.querySelector('#tw-close').onclick = function () { box.hidden = true; };
+  setInterval(function () {
+    var onDesktop = !document.getElementById('desk').hidden;
+    help.hidden = onDesktop;
+    if (onDesktop) box.hidden = true;
+  }, 500);
+
+  /* ---------- Performance & Memory app ---------- */
+  var held = [];
+  db.perf = db.perf || { lite: false };
+  document.body.classList.toggle('tw-lite', db.perf.lite);
+
+  function heldMB() { return held.length * 16; }
+
+  APPS.perf = { title: 'Performance & Memory', icon: 'chip', w: 620, h: 560, render: function (b) {
+    var admin = S && S.role === 'admin';
+    b.innerHTML =
+      '<div class="card"><b>Your device</b><div>Processor threads: ' +
+      (navigator.hardwareConcurrency || 'not reported') + '<br>Memory (approx.): ' +
+      (navigator.deviceMemory ? navigator.deviceMemory + ' GB or more' : 'not reported') +
+      '<br><span data-id="store">Checking browser storage…</span></div></div>' +
+      '<div class="card"><button data-id="bench">Run speed test</button> <span data-id="score"></span><br>' +
+      '<label><input type="checkbox" data-id="lite"' + (db.perf.lite ? ' checked' : '') +
+      '> Speed mode (fewer visual effects)</label></div>' +
+      '<div class="card"><b>Workspace memory</b><br><select data-id="mb">' +
+      '<option>64</option><option>128</option><option>256</option><option>512</option></select> MB ' +
+      '<button data-id="res">Reserve</button> <button data-id="rel">Release</button>' +
+      '<div data-id="mem">Reserved: ' + heldMB() + ' MB</div></div>' +
+      '<div class="card"><b>TechWorld drive sizes (GB)</b><br>' +
+      ['C', 'D', 'E', 'F'].map(function (l) {
+        return l + ': <input type="number" min="10" max="4000" style="width:85px" data-drive="' + l +
+          '" value="' + db.drives[l].cap + '"' + (admin ? '' : ' disabled') + '> ';
+      }).join('') +
+      '<br><button data-id="save"' + (admin ? '' : ' disabled') + '>Save drive sizes</button></div>';
+
+    function q(id) { return b.querySelector('[data-id="' + id + '"]'); }
+
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (e) {
+        q('store').textContent = 'Browser storage: ' + fmt(e.usage) + ' used of ' + fmt(e.quota);
+      });
+    } else q('store').textContent = 'Browser storage: not reported';
+
+    q('bench').onclick = function () {
+      var start = performance.now(), x = 0;
+      for (var i = 0; i < 2e7; i++) x += Math.sqrt(i);
+      var ms = Math.round(performance.now() - start);
+      q('score').textContent = ms + ' ms (lower is faster)';
+    };
+
+    q('lite').onchange = function (e) {
+      db.perf.lite = e.target.checked;
+      document.body.classList.toggle('tw-lite', db.perf.lite);
+      save();
+    };
+
+    q('res').onclick = function () {
+      var want = Number(q('mb').value);
+      held = [];
+      try {
+        while (heldMB() < want) held.push(new Uint8Array(16 * 1048576).fill(1));
+        q('mem').textContent = 'Reserved: ' + heldMB() + ' MB';
+      } catch (err) {
+        held = [];
+        q('mem').textContent = 'This device cannot reserve that much.';
+      }
+    };
+
+    q('rel').onclick = function () {
+      held = [];
+      q('mem').textContent = 'Reserved: 0 MB';
+    };
+
+    q('save').onclick = function () {
+      if (!admin) return;
+      b.querySelectorAll('[data-drive]').forEach(function (input) {
+        var l = input.dataset.drive;
+        var used = Math.ceil(sz(db.vfs[l]) / GB);
+        var size = Math.min(4000, Math.max(10, used, Number(input.value) || 0));
+        db.drives[l].cap = size;
+        input.value = size;
+      });
+      save();
+      emit('drives');
+      toast('Drive sizes saved', 'TechWorld drives updated.', 'ok');
+    };
+  } };
+
+  if (!ORDER.includes('perf')) ORDER.push('perf');
+})();
+</script>
 </body>
 </html>
